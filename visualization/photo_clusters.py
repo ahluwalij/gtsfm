@@ -18,6 +18,16 @@ from typing import Any, NamedTuple
 from PIL import Image
 from PIL.ExifTags import GPS, IFD, Base
 
+try:
+    from pillow_heif import register_heif_opener
+
+    register_heif_opener()
+    HEIF_SUPPORTED = True
+except ImportError:  # HEIC files are then reported as heic_unsupported.
+    HEIF_SUPPORTED = False
+
+IMAGE_SUFFIXES = {".jpg", ".jpeg", ".png", ".heic", ".heif"}
+
 
 class Photo(NamedTuple):
     """A relative image path, UTC instant and position in decimal degrees."""
@@ -56,7 +66,10 @@ def _degrees(dms: tuple, ref: str, directions: str) -> float:
     Returns:
         The signed coordinate.
     """
-    degrees, minutes, seconds = map(float, dms)
+    parts = [float(value) for value in dms]
+    if len(parts) == 2:  # Some cameras omit the seconds component.
+        parts.append(0.0)
+    degrees, minutes, seconds = parts
     if ref not in tuple(directions) or not (degrees >= 0 and 0 <= minutes < 60 and 0 <= seconds < 60):
         raise ValueError("Invalid GPS coordinate")
     value = degrees + minutes / 60 + seconds / 3600
@@ -75,6 +88,8 @@ def _read_photo(path: Path, name: str) -> Photo | str:
     Returns:
         A photo or a reason for leaving it unplaced.
     """
+    if path.suffix.lower() in {".heic", ".heif"} and not HEIF_SUPPORTED:
+        return "heic_unsupported"
     with Image.open(path) as image:
         exif = image.getexif()
         tags = dict(exif)
@@ -135,7 +150,7 @@ def cluster_photos(
     photos = []
     unplaced = []
     for path in sorted(folder.rglob("*")):
-        if path.suffix.lower() not in {".jpg", ".jpeg", ".png", ".heic"} or not path.is_file():
+        if path.suffix.lower() not in IMAGE_SUFFIXES or not path.is_file() or path.name.startswith("."):
             continue
         name = path.relative_to(folder).as_posix()
         try:

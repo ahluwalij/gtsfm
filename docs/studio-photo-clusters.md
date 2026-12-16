@@ -6,7 +6,9 @@ From the repository root, run the script with Python and Pillow. It works offlin
 python scripts/cluster_photos.py photos --output-dir out --max-time-gap 30m --gps-radius 80 --min-count 2
 ```
 
-Open `out/clusters.html` for the timeline, longitude-latitude scatter plot and cluster table.
+Open `out/clusters.html` for the timeline, the map of cluster centers and a card per cluster with thumbnails.
+The page is a single offline file and adapts to phone screens; tap a cluster in the timeline, map or chip list to
+jump to its card. The script prints how many images were scanned, grouped and left unplaced, with counts by reason.
 Use `out/clusters.json` for the image lists. Paths are relative to the input folder.
 Both reports are replaced on each run. The output directory defaults to the current directory.
 
@@ -15,8 +17,11 @@ Both reports are replaced on each run. The output directory defaults to the curr
 | `--max-time-gap` | `1800` | Maximum seconds between consecutive photos. Suffixes `s`, `m`, `h` and `d` are accepted. |
 | `--gps-radius` | `100` | Maximum haversine distance in meters from the current cluster's spherical centroid. |
 | `--min-count` | `2` | Minimum number of images to retain a cluster. |
+| `--thumbnails` | `4` | Maximum embedded thumbnails per cluster. `0` disables thumbnails. |
+| `--credit` | empty | Photo credit line shown at the bottom of `clusters.html`. |
 
-The script recursively scans JPEG, PNG and HEIC files. HEIC requires a decoder available to Pillow.
+The script recursively scans JPEG, PNG, HEIC and HEIF files, and ignores hidden files such as macOS `._*`
+resource forks. HEIC and HEIF need `pillow-heif`; without it those files are listed as `heic_unsupported`.
 Unreadable images produce warnings. Images without a usable EXIF `DateTimeOriginal` or GPS position
 are listed as unplaced and do not break a run. Capture times use `SubSecTimeOriginal` to microsecond
 precision and `OffsetTimeOriginal` to convert to UTC. A missing offset is treated as UTC.

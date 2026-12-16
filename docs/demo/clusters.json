@@ -1,0 +1,708 @@
+{
+  "params": {
+    "max_time_gap_seconds": 1800.0,
+    "gps_radius_meters": 250.0,
+    "min_count": 2
+  },
+  "totals": {
+    "images": 291,
+    "clustered": 266,
+    "unplaced": 25,
+    "clusters": 25
+  },
+  "clusters": [
+    {
+      "id": 1,
+      "images": [
+        "Wikimedia SF 11th meet-up 2010-02-06 001.jpg",
+        "Wikimedia SF 11th meet-up 2010-02-06 005.jpg",
+        "Wikimedia SF 11th meet-up 2010-02-06 006.jpg",
+        "Wikimedia SF 11th meet-up 2010-02-06 008.jpg",
+        "Wikimedia SF 11th meet-up 2010-02-06 009.jpg",
+        "Wikimedia SF 11th meet-up 2010-02-06 011.jpg",
+        "Wikimedia SF 11th meet-up 2010-02-06 012.jpg",
+        "Wikimedia SF 11th meet-up 2010-02-06 013.jpg",
+        "Wikimedia SF 11th meet-up 2010-02-06 016.jpg",
+        "Wikimedia SF 11th meet-up 2010-02-06 017.jpg",
+        "Wikimedia SF 11th meet-up 2010-02-06 019.jpg",
+        "Wikimedia SF 11th meet-up 2010-02-06 021.jpg",
+        "Wikimedia SF 11th meet-up 2010-02-06 023.jpg",
+        "Wikimedia SF 11th meet-up 2010-02-06 024.jpg",
+        "Wikimedia SF 11th meet-up 2010-02-06 025.jpg",
+        "Wikimedia SF 11th meet-up 2010-02-06 026.jpg",
+        "Wikimedia SF 11th meet-up 2010-02-06 027.jpg",
+        "Wikimedia SF 11th meet-up 2010-02-06 029.jpg",
+        "Wikimedia SF 11th meet-up 2010-02-06 031.jpg",
+        "Wikimedia SF 11th meet-up 2010-02-06 034.jpg",
+        "Wikimedia SF 11th meet-up 2010-02-06 035.jpg",
+        "Wikimedia SF 11th meet-up 2010-02-06 037.jpg",
+        "Wikimedia SF 11th meet-up 2010-02-06 038.jpg",
+        "Wikimedia SF 11th meet-up 2010-02-06 039.jpg",
+        "Wikimedia SF 11th meet-up 2010-02-06 040.jpg",
+        "Wikimedia SF 11th meet-up 2010-02-06 042.jpg",
+        "Wikimedia SF 11th meet-up 2010-02-06 044.jpg",
+        "Wikimedia SF 11th meet-up 2010-02-06 045.jpg",
+        "Wikimedia SF 11th meet-up 2010-02-06 046.jpg",
+        "Wikimedia SF 11th meet-up 2010-02-06 047.jpg",
+        "Wikimedia SF 11th meet-up 2010-02-06 048.jpg",
+        "Wikimedia SF 11th meet-up 2010-02-06 049.jpg"
+      ],
+      "start": "2010-02-06T15:12:46.160000+00:00",
+      "end": "2010-02-06T16:38:31.410000+00:00",
+      "duration_seconds": 5145.25,
+      "centroid": {
+        "lat": 37.786907049999996,
+        "lon": -122.39948361666667
+      },
+      "count": 32
+    },
+    {
+      "id": 2,
+      "images": [
+        "SF Chronicle Wine competition Public tasting 2010-02-20 3.jpg",
+        "SF Chronicle Wine competition Public tasting 2010-02-20 10.jpg",
+        "SF Chronicle Wine competition Public tasting 2010-02-20 14.jpg",
+        "SF Chronicle Wine competition Public tasting 2010-02-20 22.jpg",
+        "SF Chronicle Wine competition Public tasting 2010-02-20 24.jpg",
+        "SF Chronicle Wine competition Public tasting 2010-02-20 25.jpg",
+        "SF Chronicle Wine competition Public tasting 2010-02-20 26.jpg",
+        "SF Chronicle Wine competition Public tasting 2010-02-20 27.jpg",
+        "SF Chronicle Wine competition Public tasting 2010-02-20 29.jpg",
+        "SF Chronicle Wine competition Public tasting 2010-02-20 31.jpg",
+        "Canap\u00e9s at the SF Chronicle Wine competition Public tasting 2010-02-20 1.jpg",
+        "Canap\u00e9s at the SF Chronicle Wine competition Public tasting 2010-02-20 4.jpg",
+        "SF Chronicle Wine competition Public tasting 2010-02-20 32.jpg",
+        "Cheese at the SF Chronicle Wine competition Public tasting 2010-02-20 2.jpg",
+        "SF Chronicle Wine competition Public tasting 2010-02-20 34.jpg",
+        "Canap\u00e9s at the SF Chronicle Wine competition Public tasting 2010-02-20 9.jpg",
+        "SF Chronicle Wine competition Public tasting 2010-02-20 37.jpg",
+        "SF Chronicle Wine competition Public tasting 2010-02-20 38.jpg",
+        "Alcatraz seen from Fort Mason Center 2010-02-20 2.jpg",
+        "Alcatraz seen from Fort Mason Center 2010-02-20 1.jpg",
+        "edge-cases/phone-export-2.heic",
+        "SF Chronicle Wine competition Public tasting 2010-02-20 39.jpg",
+        "Cheese at the SF Chronicle Wine competition Public tasting 2010-02-20 3.jpg",
+        "Alcatraz seen from Fort Mason Center 2010-02-20 7.jpg",
+        "SF Chronicle Wine competition Public tasting 2010-02-20 45.jpg",
+        "SF Chronicle Wine competition Public tasting 2010-02-20 51.jpg",
+        "SF Chronicle Wine competition Public tasting 2010-02-20 55.jpg",
+        "SF Chronicle Wine competition Public tasting 2010-02-20 60.jpg",
+        "SF Chronicle Wine competition Public tasting 2010-02-20 61.jpg",
+        "SF Chronicle Wine competition Public tasting 2010-02-20 62.jpg",
+        "SF Chronicle Wine competition Public tasting 2010-02-20 67.jpg",
+        "Corks at the SF Chronicle Wine competition Public tasting 2010-02-20 4.jpg",
+        "SF Chronicle Wine competition Public tasting 2010-02-20 76.jpg",
+        "SF Chronicle Wine competition Public tasting 2010-02-20 77.jpg"
+      ],
+      "start": "2010-02-20T14:05:20.320000+00:00",
+      "end": "2010-02-20T16:35:09.410000+00:00",
+      "duration_seconds": 8989.09,
+      "centroid": {
+        "lat": 37.80863115,
+        "lon": -122.4303317
+      },
+      "count": 34
+    },
+    {
+      "id": 3,
+      "images": [
+        "Tower and cables of the Golden Gate bridge in San Francisco 64.jpg",
+        "Cables of the Golden Gate bridge in San Francisco 65.jpg",
+        "Cables of the Golden Gate bridge in San Francisco 66.jpg",
+        "Tower and cables of the Golden Gate bridge in San Francisco 69.jpg",
+        "Tower and cables of the Golden Gate bridge in San Francisco 71.jpg",
+        "Walking on the Golden Gate bridge in San Francisco 72.jpg",
+        "Tower and cables of the Golden Gate bridge in San Francisco 73.jpg",
+        "Cables of the Golden Gate bridge in San Francisco 74.jpg",
+        "Guard rail along the Golden Gate bridge in San Francisco 76.jpg",
+        "Guard rail along the Golden Gate bridge in San Francisco 77.jpg",
+        "Tower and cables of the Golden Gate bridge in San Francisco 78.jpg",
+        "Tower and cables of the Golden Gate bridge in San Francisco 79.jpg",
+        "Horseshoe bay and Tiburon seen from the Golden Gate Bridge 6.jpg",
+        "Guard rail along the Golden Gate bridge in San Francisco 86.jpg",
+        "Maintenance wheel on the Golden Gate bridge in San Francisco 89.jpg",
+        "Sprinklers of the Golden Gate Bridge 1.jpg",
+        "Sprinklers of the Golden Gate Bridge 2.jpg",
+        "Walking on the Golden Gate bridge in San Francisco 98.jpg",
+        "Radar warning road sign on the Golden Gate Bridge 99.jpg",
+        "Sailboat seen from the Golden Gate Bridge in San Francisco 100.jpg",
+        "South tower of the Golden Gate Bridge in San Francisco 101.jpg",
+        "Rivets on the Golden Gate bridge in San Francisco 102.jpg",
+        "Rivets on the Golden Gate bridge in San Francisco 103.jpg",
+        "Rivets on the Golden Gate bridge in San Francisco 106.jpg",
+        "Floodlight on the Golden Gate bridge in San Francisco 109.jpg",
+        "Floodlight on the Golden Gate Bridge in San Francisco 112.jpg",
+        "Boat sailing in the San Francisco Bay 113.jpg",
+        "Cables of the Golden Gate bridge in San Francisco 115.jpg",
+        "Boats sailing off Tiburon in the San Francisco Bay.jpg"
+      ],
+      "start": "2010-09-25T10:42:08.230000+00:00",
+      "end": "2010-09-25T11:05:52.750000+00:00",
+      "duration_seconds": 1424.52,
+      "centroid": {
+        "lat": 37.812759416724084,
+        "lon": -122.47761838229263
+      },
+      "count": 29
+    },
+    {
+      "id": 4,
+      "images": [
+        "Geek I like you - Exhibitor at APExpo 2010 011.jpg",
+        "Unemployed Man - Exhibitor at APExpo 2010 012.jpg"
+      ],
+      "start": "2010-10-16T11:22:03.420000+00:00",
+      "end": "2010-10-16T11:23:11.260000+00:00",
+      "duration_seconds": 67.84,
+      "centroid": {
+        "lat": 37.77164805,
+        "lon": -122.40440285
+      },
+      "count": 2
+    },
+    {
+      "id": 5,
+      "images": [
+        "Megan Kelso at APExpo 2010 7442.jpg",
+        "Exhibitor at APExpo 2010 047.jpg",
+        "Exhibitor at APExpo 2010 048.jpg",
+        "Exhibitor at APExpo 2010 049.jpg",
+        "Exhibitor at APExpo 2010 059.jpg"
+      ],
+      "start": "2010-10-16T12:51:38.660000+00:00",
+      "end": "2010-10-16T13:23:17.560000+00:00",
+      "duration_seconds": 1898.9,
+      "centroid": {
+        "lat": 37.77164805,
+        "lon": -122.40440285
+      },
+      "count": 5
+    },
+    {
+      "id": 6,
+      "images": [
+        "Lynda Barry at APExpo 2010 132.jpg",
+        "Lynda Barry at APExpo 2010 134.jpg",
+        "Tony Millionaire at APExpo 7682.jpg",
+        "Ren\u00e9e French at APExpo 7687.jpg",
+        "Daniel Clowes at APExpo 2010 7709.jpg",
+        "Lynda Barry at APExpo 7714.jpg",
+        "Lynda Barry at APExpo 2010 168.jpg",
+        "Lynda Barry at APExpo 2010 171.jpg"
+      ],
+      "start": "2010-10-16T16:57:10.420000+00:00",
+      "end": "2010-10-16T17:23:44.290000+00:00",
+      "duration_seconds": 1593.87,
+      "centroid": {
+        "lat": 37.77164805,
+        "lon": -122.40440285
+      },
+      "count": 8
+    },
+    {
+      "id": 7,
+      "images": [
+        "Professional video camera - 37th G8 summit in Deauville 001.jpg",
+        "Parasols on the beach in Deauville 002.jpg",
+        "Les planches de Deauville 003.jpg",
+        "Tables and director's chairs on les Planches de Deauville 005.jpg",
+        "Parasols on the beach in Deauville 008.jpg",
+        "Floodlights - 37th G8 summit in Deauville 006.jpg",
+        "Stanchions and velvet rope - 37th G8 summit in Deauville 002.jpg",
+        "Stanchions and velvet rope - 37th G8 summit in Deauville 003.jpg",
+        "Source Four PAR lights - 37th G8 summit in Deauville 012.jpg",
+        "Cameramen and professional video cameras - 37th G8 summit in Deauville 021.jpg"
+      ],
+      "start": "2011-05-24T14:37:28+00:00",
+      "end": "2011-05-24T15:12:00.420000+00:00",
+      "duration_seconds": 2072.42,
+      "centroid": {
+        "lat": 49.360337827159256,
+        "lon": 0.0682846646743609
+      },
+      "count": 10
+    },
+    {
+      "id": 8,
+      "images": [
+        "Police vehicles - 37th G8 summit in Deauville 025.jpg",
+        "Deauville-La Touques racecourse 001.jpg"
+      ],
+      "start": "2011-05-24T15:28:31.580000+00:00",
+      "end": "2011-05-24T15:31:14.420000+00:00",
+      "duration_seconds": 162.84,
+      "centroid": {
+        "lat": 49.35375081911436,
+        "lon": 0.07444333482656239
+      },
+      "count": 2
+    },
+    {
+      "id": 9,
+      "images": [
+        "Les planches de Deauville - 37th G8 summit in Deauville 028.jpg",
+        "Old woman walking on Les Planches de Deauville.jpg"
+      ],
+      "start": "2011-05-24T16:11:01.320000+00:00",
+      "end": "2011-05-24T16:11:33.420000+00:00",
+      "duration_seconds": 32.1,
+      "centroid": {
+        "lat": 49.35942581666678,
+        "lon": 0.06421666666590414
+      },
+      "count": 2
+    },
+    {
+      "id": 10,
+      "images": [
+        "Gay pride 127 - Marche des fiert\u00e9s Toulouse 2011.jpg",
+        "Gay pride 128 - Marche des fiert\u00e9s Toulouse 2011.jpg",
+        "Gay pride 136 - Marche des fiert\u00e9s Toulouse 2011.jpg",
+        "Gay pride 140 - Marche des fiert\u00e9s Toulouse 2011.jpg",
+        "Gay pride 143 - Marche des fiert\u00e9s Toulouse 2011.jpg",
+        "Gay pride 155 - Marche des fiert\u00e9s Toulouse 2011.jpg",
+        "Gay pride 158 - Marche des fiert\u00e9s Toulouse 2011.jpg",
+        "Gay pride 163 - Marche des fiert\u00e9s Toulouse 2011.jpg",
+        "Gay pride 164 - Marche des fiert\u00e9s Toulouse 2011.jpg",
+        "Gay pride 166 - Marche des fiert\u00e9s Toulouse 2011.jpg",
+        "Gay pride 176 - Marche des fiert\u00e9s Toulouse 2011.jpg",
+        "Gay pride 184 - Marche des fiert\u00e9s Toulouse 2011.jpg",
+        "Gay pride 190 - Marche des fiert\u00e9s Toulouse 2011.jpg",
+        "Gay pride 199 - Marche des fiert\u00e9s Toulouse 2011.jpg",
+        "Gay pride 203 - Marche des fiert\u00e9s Toulouse 2011.jpg",
+        "Gay pride 206 - Marche des fiert\u00e9s Toulouse 2011.jpg",
+        "Gay pride 211 - Marche des fiert\u00e9s Toulouse 2011.jpg"
+      ],
+      "start": "2011-06-18T15:27:48.920000+00:00",
+      "end": "2011-06-18T15:45:28.830000+00:00",
+      "duration_seconds": 1059.91,
+      "centroid": {
+        "lat": 43.60048755237946,
+        "lon": 1.4452836107141505
+      },
+      "count": 17
+    },
+    {
+      "id": 11,
+      "images": [
+        "Gay pride 225 - Marche des fiert\u00e9s Toulouse 2011.jpg",
+        "Gay pride 230 - Marche des fiert\u00e9s Toulouse 2011.jpg",
+        "Gay pride 235 - Marche des fiert\u00e9s Toulouse 2011.jpg",
+        "Gay pride 240 - Marche des fiert\u00e9s Toulouse 2011.jpg",
+        "Gay pride 246 - Marche des fiert\u00e9s Toulouse 2011.jpg",
+        "Gay pride 253 - Marche des fiert\u00e9s Toulouse 2011.jpg",
+        "Gay pride 255 - Marche des fiert\u00e9s Toulouse 2011.jpg",
+        "Gay pride 261 - Marche des fiert\u00e9s Toulouse 2011.jpg",
+        "Gay pride 265 - Marche des fiert\u00e9s Toulouse 2011.jpg",
+        "Gay pride 272 - Marche des fiert\u00e9s Toulouse 2011.jpg",
+        "Gay pride 279 - Marche des fiert\u00e9s Toulouse 2011.jpg"
+      ],
+      "start": "2011-06-18T15:51:35.150000+00:00",
+      "end": "2011-06-18T16:16:43+00:00",
+      "duration_seconds": 1507.85,
+      "centroid": {
+        "lat": 43.60088771706615,
+        "lon": 1.4518418070139432
+      },
+      "count": 11
+    },
+    {
+      "id": 12,
+      "images": [
+        "Gay pride 285 - Marche des fiert\u00e9s Toulouse 2011.jpg",
+        "Gay pride 288 - Marche des fiert\u00e9s Toulouse 2011.jpg"
+      ],
+      "start": "2011-06-18T16:21:41.490000+00:00",
+      "end": "2011-06-18T16:22:09.720000+00:00",
+      "duration_seconds": 28.23,
+      "centroid": {
+        "lat": 43.60371165838849,
+        "lon": 1.450705816903525
+      },
+      "count": 2
+    },
+    {
+      "id": 13,
+      "images": [
+        "Baha'i gardens in Haifa 02.jpg",
+        "Baha'i gardens in Haifa 03.jpg",
+        "Baha'i gardens in Haifa 04.jpg",
+        "Baha'i gardens in Haifa 07.jpg",
+        "Baha'i gardens in Haifa 08.jpg",
+        "Baha'i gardens in Haifa 13.jpg",
+        "Baha'i gardens in Haifa 16.jpg",
+        "Baha'i gardens in Haifa 23.jpg",
+        "Baha'i gardens in Haifa 28.jpg",
+        "Baha'i gardens in Haifa 29.jpg",
+        "Baha'i gardens in Haifa 30.jpg",
+        "Baha'i gardens in Haifa 36.jpg",
+        "Baha'i gardens in Haifa 37.jpg"
+      ],
+      "start": "2011-08-07T08:49:31.320000+00:00",
+      "end": "2011-08-07T09:42:13.750000+00:00",
+      "duration_seconds": 3162.43,
+      "centroid": {
+        "lat": 32.81269255777793,
+        "lon": 34.985704472519416
+      },
+      "count": 13
+    },
+    {
+      "id": 14,
+      "images": [
+        "Ursula Malbin sculpture garden in Haifa 02.jpg",
+        "Ursula Malbin sculpture garden in Haifa 03.jpg",
+        "Ursula Malbin sculpture garden in Haifa 04.jpg",
+        "Ursula Malbin sculpture garden in Haifa 05.jpg",
+        "Ursula Malbin sculpture garden in Haifa 06.jpg",
+        "Ursula Malbin sculpture garden in Haifa 07.jpg",
+        "Ursula Malbin sculpture garden in Haifa 09.jpg",
+        "Ursula Malbin sculpture garden in Haifa 11.jpg",
+        "Ursula Malbin sculpture garden in Haifa 13.jpg",
+        "Ursula Malbin sculpture garden in Haifa 14.jpg",
+        "Ursula Malbin sculpture garden in Haifa 15.jpg",
+        "Ursula Malbin sculpture garden in Haifa 17.jpg",
+        "Ursula Malbin sculpture garden in Haifa 18.jpg",
+        "Ursula Malbin sculpture garden in Haifa 19.jpg",
+        "Ursula Malbin sculpture garden in Haifa 21.jpg",
+        "Ursula Malbin sculpture garden in Haifa 22.jpg"
+      ],
+      "start": "2011-08-07T13:09:10.060000+00:00",
+      "end": "2011-08-07T13:20:52.820000+00:00",
+      "duration_seconds": 702.76,
+      "centroid": {
+        "lat": 32.816013426307386,
+        "lon": 34.98149155407907
+      },
+      "count": 16
+    },
+    {
+      "id": 15,
+      "images": [
+        "An-Najah University, Nablus 001 - Aug 2011.jpg",
+        "edge-cases/truncated.jpg",
+        "An-Najah University, Nablus 002 - Aug 2011.jpg",
+        "Media Center at An-Najah University, Nablus 013 - Aug 2011.jpg"
+      ],
+      "start": "2011-08-08T12:05:48.330000+00:00",
+      "end": "2011-08-08T12:10:48.820000+00:00",
+      "duration_seconds": 300.49,
+      "centroid": {
+        "lat": 32.22752082917288,
+        "lon": 35.22234998741863
+      },
+      "count": 4
+    },
+    {
+      "id": 16,
+      "images": [
+        "Love Palestine, Hate racism - Nablus 002 - Aug 2011.jpg",
+        "The word Freedom - Nablus 003 - Aug 2011.jpg"
+      ],
+      "start": "2011-08-08T13:48:27.810000+00:00",
+      "end": "2011-08-08T13:48:42.310000+00:00",
+      "duration_seconds": 14.5,
+      "centroid": {
+        "lat": 32.20814166666667,
+        "lon": 35.28448
+      },
+      "count": 2
+    },
+    {
+      "id": 17,
+      "images": [
+        "Alley in the Balata refugee camp, Nablus 004 - Aug 2011.jpg",
+        "Balata refugee camp, Nablus 011 - Aug 2011.jpg",
+        "Black cat at Jacob's Well, Nablus 005 - Aug 2011.jpg",
+        "St. Photina Church at Bir Ya'qub, Nablus 007 - Aug 2011.jpg",
+        "St. Photina Church at Bir Ya'qub, Nablus 010 - Aug 2011.jpg",
+        "St. Photina Church at Bir Ya'qub, Nablus 011 - Aug 2011.jpg",
+        "St. Photina Church at Bir Ya'qub, Nablus 013 - Aug 2011.jpg"
+      ],
+      "start": "2011-08-08T15:00:43.570000+00:00",
+      "end": "2011-08-08T15:21:50.660000+00:00",
+      "duration_seconds": 1267.09,
+      "centroid": {
+        "lat": 32.20893880253189,
+        "lon": 35.28529855750391
+      },
+      "count": 7
+    },
+    {
+      "id": 18,
+      "images": [
+        "Bullet holes in Nablus 011 - Aug 2011.jpg",
+        "Ceiling lights - Nablus 012 - Aug 2011.jpg",
+        "Bullet holes in Nablus 013 - Aug 2011.jpg",
+        "Bullet holes in Nablus 014 - Aug 2011.jpg",
+        "Pennant banners in Nablus 018 - Aug 2011.jpg",
+        "Manara Clock Tower in Nablus 020 - Aug 2011.jpg",
+        "Candy factory in Nablus 023 - Aug 2011.jpg",
+        "Giant pots at a candy factory in Nablus 024 - Aug 2011.jpg",
+        "Candy at a factory in Nablus 026 - Aug 2011.jpg",
+        "Candy in the making in Nablus 027 - Aug 2011.jpg"
+      ],
+      "start": "2011-08-08T16:31:23.840000+00:00",
+      "end": "2011-08-08T16:50:19.420000+00:00",
+      "duration_seconds": 1135.58,
+      "centroid": {
+        "lat": 32.21895349190555,
+        "lon": 35.26190165761704
+      },
+      "count": 10
+    },
+    {
+      "id": 19,
+      "images": [
+        "Acorns & carobs in Nablus 034 - Aug 2011.jpg",
+        "edge-cases/phone-export-1.heic",
+        "Basket of carobs in Nablus 035 - Aug 2011.jpg",
+        "Basket of acorns in Nablus 036 - Aug 2011.jpg",
+        "Bags of spices in Nablus 038 - Aug 2011.jpg",
+        "Bags of cardamom in Nablus 039 - Aug 2011.jpg"
+      ],
+      "start": "2011-08-08T17:11:18.500000+00:00",
+      "end": "2011-08-08T17:13:33.670000+00:00",
+      "duration_seconds": 135.17,
+      "centroid": {
+        "lat": 32.218555,
+        "lon": 35.25869
+      },
+      "count": 6
+    },
+    {
+      "id": 20,
+      "images": [
+        "Ma'ale Efrayim. Jordan Valley, West Bank 028 - Aug 2011.jpg",
+        "Gas station. Jordan Valley, West Bank 033 - Aug 2011.jpg"
+      ],
+      "start": "2011-08-09T08:23:08.080000+00:00",
+      "end": "2011-08-09T08:27:17.050000+00:00",
+      "duration_seconds": 248.97,
+      "centroid": {
+        "lat": 32.06642333495408,
+        "lon": 35.400174165905604
+      },
+      "count": 2
+    },
+    {
+      "id": 21,
+      "images": [
+        "Thatch. Jordan Valley, West Bank 105 - Aug 2011.jpg",
+        "Jordan Valley, West Bank 111 - Aug 2011.jpg",
+        "Scale. Jordan Valley, West Bank 113 - Aug 2011.jpg",
+        "Jordan Valley, West Bank 119 - Aug 2011.jpg",
+        "Wattle and daub. Jordan Valley, West Bank 121 - Aug 2011.jpg",
+        "Jordan Valley, West Bank 123 - Aug 2011.jpg"
+      ],
+      "start": "2011-08-09T09:18:22.240000+00:00",
+      "end": "2011-08-09T09:26:59.330000+00:00",
+      "duration_seconds": 517.09,
+      "centroid": {
+        "lat": 32.16833666666667,
+        "lon": 35.47171831666667
+      },
+      "count": 6
+    },
+    {
+      "id": 22,
+      "images": [
+        "Way to beach. Dead Sea 001 - Aug 2011.jpg",
+        "Lifeguard tower. Dead Sea 002 - Aug 2011.jpg",
+        "The Lowest Bar in the World. Dead Sea 003 - Aug 2011.jpg",
+        "Dead Sea 005 - Aug 2011.jpg",
+        "Poles in the Dead Sea 116 - Aug 2011.jpg",
+        "Fisherman sculpture. Dead Sea 119 - Aug 2011.jpg",
+        "Wooden wheel. Dead Sea 124 - Aug 2011.jpg",
+        "Lifeguard tower. Dead Sea 126 - Aug 2011.jpg"
+      ],
+      "start": "2011-08-09T13:56:53.390000+00:00",
+      "end": "2011-08-09T14:47:18.890000+00:00",
+      "duration_seconds": 3025.5,
+      "centroid": {
+        "lat": 31.762371456678487,
+        "lon": 35.50399333023525
+      },
+      "count": 8
+    },
+    {
+      "id": 23,
+      "images": [
+        "Bell tower, Church of the Nativity, Bethlehem 002 - Aug 2011.jpg",
+        "Church of the Nativity, Bethlehem 004 - Aug 2011.jpg",
+        "Church of the Nativity, Bethlehem 006 - Aug 2011.jpg",
+        "Church of the Nativity, Bethlehem 012 - Aug 2011.jpg",
+        "Religious candles in the Church of the Nativity, Bethlehem 015 - Aug 2011.jpg",
+        "Hanging vigil lamps. Grotto of the Nativity, Bethlehem 022 - Aug 2011.jpg",
+        "Vigil lamps under the Altar of the Nativity, Bethlehem 026 - Aug 2011.jpg",
+        "Chandelier. Grotto of the Nativity, Bethlehem 027 - Aug 2011.jpg",
+        "Exit from the Grotto of the Nativity, Bethlehem 028 - Aug 2011.jpg",
+        "Graffiti at the Church of the Nativity, Bethlehem 031 - Aug 2011.jpg"
+      ],
+      "start": "2011-08-09T16:18:31.500000+00:00",
+      "end": "2011-08-09T16:36:51.250000+00:00",
+      "duration_seconds": 1099.75,
+      "centroid": {
+        "lat": 31.704462994589186,
+        "lon": 35.207182830627296
+      },
+      "count": 10
+    },
+    {
+      "id": 24,
+      "images": [
+        "Starred benches. Church of Saint Catherine. Bethlehem 042 - Aug 2011.jpg",
+        "Ceiling. Church of Saint Catherine. Bethlehem 043 - Aug 2011.jpg",
+        "Statue of St. Jerome in Bethlehem 046 - Aug 2011.jpg"
+      ],
+      "start": "2011-08-09T16:40:36+00:00",
+      "end": "2011-08-09T16:43:32.840000+00:00",
+      "duration_seconds": 176.84,
+      "centroid": {
+        "lat": 31.704582766675575,
+        "lon": 35.20755776667509
+      },
+      "count": 3
+    },
+    {
+      "id": 25,
+      "images": [
+        "Holy Sepulchre bell tower 002 - Aug 2011.jpg",
+        "Stairway to the Golgotha 003 - Aug 2011.jpg",
+        "Templar cross. Church of the Holy Sepulchre, Jerusalem 004 - Aug 2011.jpg",
+        "Altar of the Nails of the Cross 006 - Aug 2011.jpg",
+        "Altar of the Crucifixion 011 - Aug 2011.jpg",
+        "edge-cases/rotated-orientation-6.jpg",
+        "Hanging vigil lamps. Church of the Holy Sepulchre, Jerusalem 013 - Aug 2011.jpg",
+        "Candles on the Golgotha. Church of the Holy Sepulchre, Jerusalem 018 - Aug 2011.jpg",
+        "Hanging vigil lamps. Church of the Holy Sepulchre, Jerusalem 019 - Aug 2011.jpg",
+        "The Stone of Anointing. Church of the Holy Sepulchre, Jerusalem 020 - Aug 2011.jpg",
+        "The Stone of Anointing. Church of the Holy Sepulchre, Jerusalem 022 - Aug 2011.jpg",
+        "Dome of the Rotunda. Church of the Holy Sepulchre, Jerusalem 024 - Aug 2011.jpg",
+        "Dome of the Rotunda. Church of the Holy Sepulchre, Jerusalem 025 - Aug 2011.jpg",
+        "Praying statue. Church of the Holy Sepulchre, Jerusalem 031 - Aug 2011.jpg",
+        "Entry of the Aedicule. Church of the Holy Sepulchre, Jerusalem 044 - Aug 2011.jpg",
+        "Chapel of the Angel. Church of the Holy Sepulchre, Jerusalem 046 - Aug 2011.jpg",
+        "Candles in the Aedicule. Church of the Holy Sepulchre, Jerusalem 047 - Aug 2011.jpg",
+        "Candles in the Chapel of the Angel. Church of the Holy Sepulchre, Jerusalem 048 - Aug 2011.jpg",
+        "The Angel's Stone. Church of the Holy Sepulchre, Jerusalem 049 - Aug 2011.jpg",
+        "Jesus' tomb. Church of the Holy Sepulchre, Jerusalem 051 - Aug 2011.jpg",
+        "Crusader graffiti. Church of the Holy Sepulchre, Jerusalem 054 - Aug 2011.jpg",
+        "Engraving transfer. Church of the Holy Sepulchre, Jerusalem 056 - Aug 2011.jpg",
+        "Mosaic of Saint Helena. Church of the Holy Sepulchre, Jerusalem 058 - Aug 2011.jpg",
+        "Crusader graffiti. Church of the Holy Sepulchre, Jerusalem 059 - Aug 2011.jpg",
+        "Golgotha prayers. Church of the Holy Sepulchre, Jerusalem 062 - Aug 2011.jpg"
+      ],
+      "start": "2011-08-10T08:31:42.740000+00:00",
+      "end": "2011-08-10T09:11:34.840000+00:00",
+      "duration_seconds": 2392.1,
+      "centroid": {
+        "lat": 31.77834718601084,
+        "lon": 35.22993346534026
+      },
+      "count": 25
+    }
+  ],
+  "unplaced": [
+    {
+      "path": "Arches. Church of Saint Catherine. Bethlehem 040 - Aug 2011.jpg",
+      "reason": "below_min_count"
+    },
+    {
+      "path": "Audience microphone at APExpo 2010 022.jpg",
+      "reason": "below_min_count"
+    },
+    {
+      "path": "Baha'i gardens in Haifa 39.jpg",
+      "reason": "below_min_count"
+    },
+    {
+      "path": "Building in construction in Jenin, West Bank 028 - Aug 2011.jpg",
+      "reason": "below_min_count"
+    },
+    {
+      "path": "Crowd control barriers on the beach - 37th G8 summit in Deauville 027.jpg",
+      "reason": "below_min_count"
+    },
+    {
+      "path": "Jordan Valley, West Bank 070 - Aug 2011.jpg",
+      "reason": "below_min_count"
+    },
+    {
+      "path": "Jordan Valley, West Bank 145 - Aug 2011.jpg",
+      "reason": "below_min_count"
+    },
+    {
+      "path": "Lonely tree. Jordan Valley, West Bank 019 - Aug 2011.jpg",
+      "reason": "below_min_count"
+    },
+    {
+      "path": "Lynda Barry at APExpo 2010 124.jpg",
+      "reason": "below_min_count"
+    },
+    {
+      "path": "Police motorcycles - 37th G8 summit in Deauville 031.jpg",
+      "reason": "below_min_count"
+    },
+    {
+      "path": "Streets of Jenin, West Bank 024 - Aug 2011.jpg",
+      "reason": "below_min_count"
+    },
+    {
+      "path": "Streets of Nablus 010 - Aug 2011.jpg",
+      "reason": "below_min_count"
+    },
+    {
+      "path": "Suicide prevention sign on the Golden Gate Bridge 1.jpg",
+      "reason": "below_min_count"
+    },
+    {
+      "path": "Tractor in the Jordan Valley 094 - Aug 2011.jpg",
+      "reason": "below_min_count"
+    },
+    {
+      "path": "Tractor in the Jordan Valley, West Bank 049 - Aug 2011.jpg",
+      "reason": "below_min_count"
+    },
+    {
+      "path": "UNRWA's Ghor El Far'a school in Al-Jiftlik 143 - Aug 2011.jpg",
+      "reason": "below_min_count"
+    },
+    {
+      "path": "edge-cases/2017-01-26 Ed Bland.jpg",
+      "reason": "missing_or_invalid_gps"
+    },
+    {
+      "path": "edge-cases/2017-04-19 John Morrison.jpg",
+      "reason": "missing_or_invalid_gps"
+    },
+    {
+      "path": "edge-cases/Aaron Muszalski 003 - Wikimedia Foundation Oct11.jpg",
+      "reason": "missing_or_invalid_gps"
+    },
+    {
+      "path": "edge-cases/Bug on Sunflower Petal -1 (2725390020).jpg",
+      "reason": "missing_or_invalid_gps"
+    },
+    {
+      "path": "edge-cases/CyrusOne Carrollton - Interior.jpg",
+      "reason": "missing_or_invalid_time_and_gps"
+    },
+    {
+      "path": "edge-cases/CyrusOne Carrollton.JPG",
+      "reason": "missing_or_invalid_gps"
+    },
+    {
+      "path": "edge-cases/Sue Gardner pic030 2010-11 AR rgb.jpg",
+      "reason": "missing_or_invalid_time_and_gps"
+    },
+    {
+      "path": "edge-cases/Z\u00fcrich hackathon 2014 - Schedule 9561.jpg",
+      "reason": "missing_or_invalid_gps"
+    },
+    {
+      "path": "edge-cases/corrupt.jpg",
+      "reason": "unreadable"
+    }
+  ]
+}

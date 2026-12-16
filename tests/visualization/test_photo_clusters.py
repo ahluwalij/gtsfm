@@ -1,5 +1,7 @@
 """CPU-only tests for the standalone photo reports."""
 
+import base64
+import io
 import json
 import subprocess
 import sys
@@ -161,7 +163,7 @@ def test_cli(tmp_path: Path) -> None:
         ],
         "unplaced": [{"path": "later.png", "reason": "below_min_count"}],
     }
-    assert b"<line " in html and b"<circle " in html and b"http" not in html
+    assert b'class="tl-row"' in html and b"<circle " in html and b"http" not in html
     subprocess.run(command, cwd=tmp_path, check=True)
     assert (out / "clusters.json").read_bytes() == data
     assert (out / "clusters.html").read_bytes() == html
@@ -190,3 +192,88 @@ def test_invalid_limits(tmp_path: Path, gap: float, radius: float, count: int) -
     """
     with pytest.raises(ValueError):
         cluster_photos(tmp_path, gap, radius, count)
+
+
+def test_real_world_edge_cases(tmp_path: Path) -> None:
+    """Skip dot-files, accept GPS without seconds and read HEIC when a decoder is installed.
+
+    Args:
+        tmp_path: Temporary photo directory.
+    """
+    _photo(tmp_path / "a.jpg", "12:00:00")
+    _photo(tmp_path / "b.jpg", "12:05:00")
+    (tmp_path / "._a.jpg").write_bytes(b"macOS resource fork")
+    (tmp_path / "notes.txt").write_text("not an image")
+    report = cluster_photos(tmp_path)
+    assert report["totals"] == {"images": 2, "clustered": 2, "unplaced": 0, "clusters": 1}
+
+    two = tmp_path / "two"
+    two.mkdir()
+    for name in ("c.jpg", "d.jpg"):
+        exif = Image.Exif()
+        exif[34665] = {36867: "2025:01:02 12:00:00"}
+        exif[34853] = {1: "N", 2: (IFDRational(37), IFDRational(30)), 3: "W", 4: (IFDRational(122), IFDRational(15))}
+        Image.new("RGB", (4, 4)).save(two / name, exif=exif)
+    (cluster,) = cluster_photos(two)["clusters"]
+    assert cluster["centroid"] == pytest.approx({"lat": 37.5, "lon": -122.25})
+
+    pillow_heif = pytest.importorskip("pillow_heif")
+    pillow_heif.register_heif_opener()
+    heic = tmp_path / "heic"
+    heic.mkdir()
+    for i, name in enumerate(("e.heic", "f.HEIF")):
+        exif = Image.Exif()
+        exif[34665] = {36867: f"2025:01:02 12:0{i}:00"}
+        exif[34853] = {
+            1: "N",
+            2: (IFDRational(37), IFDRational(30), IFDRational(0)),
+            3: "W",
+            4: (IFDRational(122), IFDRational(15), IFDRational(0)),
+        }
+        Image.new("RGB", (8, 8)).save(heic / name, exif=exif)
+    assert cluster_photos(heic)["totals"]["clustered"] == 2
+
+
+def test_phone_report(tmp_path: Path) -> None:
+    """Write a responsive offline page with embedded thumbnails and escaped file names.
+
+    Args:
+        tmp_path: Temporary working directory.
+    """
+    folder = tmp_path / "photos"
+    _photo(folder / "a.jpg")
+    _photo(folder / "b & <c>.jpg", "12:10:00")
+    _photo(folder / "later.png", "14:00:00")
+    out = tmp_path / "out"
+    command = [sys.executable, str(SCRIPT), "photos", "--output-dir", "out", "--credit", "Credit <line>"]
+    result = subprocess.run(command, cwd=tmp_path, check=True, capture_output=True, text=True)
+    assert "3 images scanned: 2 grouped into 1 clusters, 1 unplaced" in result.stdout
+    assert "Unplaced by reason: below_min_count 1" in result.stdout
+    page = (out / "clusters.html").read_text()
+    assert '<meta name="viewport" content="width=device-width' in page
+    assert page.count("data:image/jpeg;base64,") == 2
+    assert "http" not in page and "<script" not in page
+    assert "b &amp; &lt;c&gt;.jpg" in page and "b & <c>.jpg" not in page
+    assert "Credit &lt;line&gt;" in page
+    assert 'href="#c1"' in page and 'id="c1"' in page
+    subprocess.run(command + ["--thumbnails", "0"], cwd=tmp_path, check=True, capture_output=True)
+    assert "data:image" not in (out / "clusters.html").read_text()
+
+
+def test_rotated_thumbnail(tmp_path: Path) -> None:
+    """Apply the EXIF orientation before cropping a thumbnail.
+
+    Args:
+        tmp_path: Temporary photo directory.
+    """
+    sys.path.insert(0, str(SCRIPT.parents[1] / "scripts"))
+    from cluster_photos import _thumbnail
+
+    exif = Image.Exif()
+    exif[274] = 6
+    Image.new("RGB", (40, 20), (200, 0, 0)).save(tmp_path / "r.jpg", exif=exif)
+    uri = _thumbnail(tmp_path / "r.jpg", side=16)
+    assert uri is not None and uri.startswith("data:image/jpeg;base64,")
+    thumb = Image.open(io.BytesIO(base64.b64decode(uri.split(",", 1)[1])))
+    assert thumb.size == (16, 16)
+    assert _thumbnail(tmp_path / "missing.jpg") is None

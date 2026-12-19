@@ -17,6 +17,7 @@ import os
 import sys
 from collections import Counter
 from datetime import datetime, timedelta
+from itertools import groupby
 from pathlib import Path
 from typing import Any, NamedTuple
 from urllib.parse import quote
@@ -109,6 +110,8 @@ def _span(start: datetime, end: datetime) -> str:
     Returns:
         HTML such as "12:00&ndash;12:30 local".
     """
+    if start.date() != end.date():
+        return f"{start:%H:%M} {_zone(start)}&ndash;{end:%Y-%m-%d %H:%M} {_zone(end)}"
     if _zone(start) == _zone(end):
         return f"{start:%H:%M}&ndash;{end:%H:%M} {_zone(start)}"
     return f"{start:%H:%M} {_zone(start)}&ndash;{end:%H:%M} {_zone(end)}"
@@ -242,7 +245,7 @@ def _inset(letter: str, group: list[dict[str, Any]]) -> str:
                 height / 2 - (c["centroid"]["lat"] - mid_lat) / scale,
             ]
         )
-    gap = 9.5
+    gap = 13.5
     for _ in range(200):
         moved = False
         for i in range(len(pts)):
@@ -260,8 +263,8 @@ def _inset(letter: str, group: list[dict[str, Any]]) -> str:
                     pts[j][2] += uy * push
                     moved = True
         for p in pts:
-            p[1] = min(max(p[1], 6.0), width - 6.0)
-            p[2] = min(max(p[2], 6.0), height - 9.0)
+            p[1] = min(max(p[1], 8.0), width - 8.0)
+            p[2] = min(max(p[2], 8.0), height - 9.0)
         if not moved:
             break
     marks = []
@@ -269,7 +272,7 @@ def _inset(letter: str, group: list[dict[str, Any]]) -> str:
         color = PALETTE[(c["id"] - 1) % len(PALETTE)]
         marks.append(
             f'<a href="#c{c["id"]}"><circle cx="{x:.2f}" cy="{y:.2f}" r="4.4" fill="{color}" stroke="white"'
-            f' stroke-width="0.8"/><circle cx="{x:.2f}" cy="{y:.2f}" r="6.5" fill="transparent"/>'
+            f' stroke-width="0.8"/><circle cx="{x:.2f}" cy="{y:.2f}" r="6.7" fill="transparent"/>'
             f'<text class="num" x="{x:.2f}" y="{y:.2f}" style="font-size:4px">{c["id"]}</text>'
             f'<title>Cluster {c["id"]}: {c["centroid"]["lat"]:.5f}, {c["centroid"]["lon"]:.5f}</title></a>'
         )
@@ -440,7 +443,7 @@ VIEWER_STYLE = """<style>
 .callout {display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:48px;margin:12px 0;
   padding:10px 16px;border-radius:12px;background:#173645;color:white;text-decoration:none;font-weight:600}
 .r3d {margin-top:12px;scroll-margin-top:12px}
-.r3d h4 {margin:0 0 8px;font-size:16px}
+.r3d h4 {margin:0 0 8px;font-size:16px;overflow-wrap:anywhere}
 .r3d-stage {position:relative;width:100%;aspect-ratio:4/3;min-height:320px;max-height:75vh;background:#0f2530;
   border-radius:12px;overflow:hidden}
 .r3d-stage canvas {position:absolute;top:0;left:0;width:100%;height:100%;display:block;touch-action:none;
@@ -521,15 +524,16 @@ details ol {margin:4px 0 0;padding-left:22px;font-size:13px;word-break:break-all
 .lbl {font-size:3.6px;fill:#4f6b75}
 .num {font-weight:700;fill:white;text-anchor:middle;dominant-baseline:central}
 .tl {background:#f6fafa;border-radius:12px;padding:4px 10px 8px}
-.tl-day {font-weight:700;font-size:15px;margin:12px 0 2px;display:flex;justify-content:space-between;gap:8px}
+.tl-day {font-weight:700;font-size:15px;margin:12px 0 2px;display:flex;flex-wrap:wrap;
+  justify-content:space-between;gap:4px}
 .tl-range {font-weight:500;color:#4f6b75;font-size:13px}
-.tl-row {display:grid;grid-template-columns:34px 1fr 104px;align-items:center;gap:10px;min-height:46px;
+.tl-row {display:grid;grid-template-columns:34px 1fr 136px;align-items:center;gap:10px;min-height:46px;
   text-decoration:none;color:#173645;border-bottom:1px solid #e3eeef}
 .tl-id {width:30px;height:30px;border-radius:50%;color:white;font-weight:700;font-size:14px;display:flex;
   align-items:center;justify-content:center}
 .tl-track {position:relative;height:12px;background:#e3eeef;border-radius:6px;display:block}
-.tl-bar {position:absolute;top:0;bottom:0;border-radius:6px;min-width:8px}
-.tl-info {font-size:13px;text-align:right;line-height:1.25;white-space:nowrap}
+.tl-bar {position:absolute;top:0;bottom:0;border-radius:6px}
+.tl-info {font-size:13px;text-align:right;line-height:1.25;padding:4px 0}
 .tl-info small {display:block;color:#4f6b75;font-size:12px}
 .inset {margin:12px 0 0}
 .inset figcaption {font-size:14px;margin:0 0 6px;color:#3d5a66}
@@ -571,16 +575,16 @@ per cluster.</p>"""
     # Times keep their recorded offset, or stay naive camera local time; instant() orders both kinds.
     starts = {c["id"]: datetime.fromisoformat(c["start"]) for c in clusters}
     ends = {c["id"]: datetime.fromisoformat(c["end"]) for c in clusters}
-    first = min(starts.values(), key=instant)
-    last = max(ends.values(), key=instant)
-    zones = {_zone(t) for t in [*starts.values(), *ends.values()]}
+    endpoints = [*starts.values(), *ends.values()]
+    first = min(t.date() for t in endpoints)
+    last = max(t.date() for t in endpoints)
+    zones = {_zone(t) for t in endpoints}
 
     # Timeline: one row per cluster, grouped under the day shown on its start time, bars scaled to that day.
     rows = []
-    by_day: dict[Any, list[dict[str, Any]]] = {}
-    for c in clusters:
-        by_day.setdefault(starts[c["id"]].date(), []).append(c)
-    for day, members in by_day.items():
+    # Changing offsets can revisit a calendar date. Keep the rows in capture order.
+    for day, group in groupby(clusters, key=lambda c: starts[c["id"]].date()):
+        members = list(group)
         day_start = min((starts[c["id"]] for c in members), key=instant)
         day_end = max((ends[c["id"]] for c in members), key=instant)
         day_span = (instant(day_end) - instant(day_start)).total_seconds()
@@ -596,11 +600,14 @@ per cluster.</p>"""
             width = max(width, 3.0)
             left = min(left, 100 - width)
             color = PALETTE[(c["id"] - 1) % len(PALETTE)]
+            times = f"{start_dt:%H:%M}&ndash;{end_dt:%H:%M}"
+            if len(zones) > 1 or start_dt.date() != end_dt.date():
+                times = _span(start_dt, end_dt).replace("&ndash;", "&ndash; ")
             rows.append(
                 f'<a class="tl-row" href="#c{c["id"]}"><span class="tl-id" style="background:{color}">{c["id"]}</span>'
                 f'<span class="tl-track"><span class="tl-bar"'
                 f' style="left:{left:.1f}%;width:{width:.1f}%;background:{color}">'
-                f'</span></span><span class="tl-info">{start_dt:%H:%M}&ndash;{end_dt:%H:%M}'
+                f'</span></span><span class="tl-info">{times}'
                 f'<small>{c["count"]} photos, {_duration(c["duration_seconds"])}</small></span></a>'
             )
     timeline = '<div class="tl">' + "".join(rows) + "</div>"

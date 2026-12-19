@@ -31,13 +31,15 @@ When `OffsetTimeOriginal` is present, the time keeps that offset, for example `2
 and the page labels it `UTC-07:30`, or `UTC` for `+00:00`. Many cameras do not record an offset. Their
 times stay as the camera's local clock, without `+00:00` or `Z` in `clusters.json`. The page labels them
 `local` and says the times are camera local time. An offset made only of spaces and colons counts as
-missing.
+missing. The parser accepts signed offsets in `±HH:MM` form and treats `Z` as `+00:00`.
+Malformed offsets leave the photo unplaced.
 
 Photos are sorted by capture time, then path. Times with an offset are compared by their UTC instant.
 Local times are compared as written, so a folder can mix both kinds. Each photo joins the current
 run if both limits are met, including equality. Exceeding either limit starts a new run. A run may span more than the time gap.
 Short runs appear in `unplaced` with reason `below_min_count`. Retained clusters are numbered from 1
-in time order.
+in time order. The timeline groups consecutive clusters by their start date as recorded.
+When the end date differs, the timeline and card include it alongside the end time.
 
 ## Example output
 
@@ -103,6 +105,10 @@ model it falls back to the mean of the `ERROR` column in `points3D`.
 To keep the file small, the exporter first drops points beyond the 99th percentile of distance from
 the median (`--outlier-percentile`). It then picks a reproducible random subset of at most 15,000
 points (`--max-points`). If the file would still be over 500 kB (`--max-bytes`), it drops more points.
+If the cameras and metadata alone exceed the budget, the exporter reports the required size.
+Camera names retain spaces and UTF-8 characters in both formats. The viewer uses the vertical
+field of view (`fov_deg`) and image aspect ratio. For unequal focal lengths the exporter also
+supplies the horizontal field of view (`fov_x_deg`).
 Points and camera centers are centered and scaled to about unit radius. World coordinates are
 `point * scale + center`. The file looks like this:
 

@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import logging
 import math
+import re
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, NamedTuple
@@ -61,7 +62,12 @@ def _timestamp(tags: dict) -> datetime:
         raise ValueError("Invalid fractional seconds")
     if not offset.strip(" :"):
         return datetime.strptime(f"{date}.{fraction[:6]}", "%Y:%m:%d %H:%M:%S.%f")
-    return datetime.strptime(f"{date}.{fraction[:6]}{offset}", "%Y:%m:%d %H:%M:%S.%f%z")
+    # %z also accepts seconds and fractional seconds, which EXIF cannot represent.
+    if not re.fullmatch(r"Z|[+-][0-9]{2}:[0-9]{2}", offset):
+        raise ValueError("Invalid EXIF offset")
+    time = datetime.strptime(f"{date}.{fraction[:6]}{offset}", "%Y:%m:%d %H:%M:%S.%f%z")
+    instant(time)  # Reject dates outside the comparison range while still handling this file.
+    return time
 
 
 def instant(time: datetime) -> datetime:

@@ -97,7 +97,7 @@ def _focal_lengths(camera: Any) -> tuple[float, float]:
         Horizontal and vertical focal lengths in pixels.
     """
     params = camera.params
-    if camera.model in {"PINHOLE", "OPENCV", "FULL_OPENCV", "OPENCV_FISHEYE", "THIN_PRISM_FISHEYE"}:
+    if camera.model in {"PINHOLE", "OPENCV", "FULL_OPENCV", "OPENCV_FISHEYE", "THIN_PRISM_FISHEYE", "FOV"}:
         return float(params[0]), float(params[1])
     return float(params[0]), float(params[0])
 
@@ -280,6 +280,7 @@ def export_cluster(
     cameras = []
     for image, (cam_center, right, up, forward) in zip(image_list, axes):
         camera = model.cameras[image.camera_id]
+        fx, fy = _focal_lengths(camera)
         cameras.append(
             {
                 "name": image.name,
@@ -291,6 +292,9 @@ def export_cluster(
                 "aspect": round(camera.width / camera.height, 4) if camera.height else 1.0,
             }
         )
+        if fx != fy:
+            # Image aspect alone only gives the horizontal angle for square pixels.
+            cameras[-1]["fov_x_deg"] = round(math.degrees(2 * math.atan2(camera.width / 2, fx)), 2)
     error = mean_reprojection_error(model)
     data: dict[str, Any] = {
         "cluster_id": info.cluster_id,
@@ -305,8 +309,8 @@ def export_cluster(
             "config": info.config,
             "hardware": info.hardware,
         },
-        "center": _rounded(center, 6),
-        "scale": round(scale, 6),
+        "center": center.tolist(),
+        "scale": scale,
         "points": [],
         "cameras": cameras,
     }
@@ -316,9 +320,11 @@ def export_cluster(
         chosen = kept[subsample(len(kept), limit)]
         data["points"] = [_rounded(normalized[j]) + [int(c) for c in rgb[j]] for j in chosen]
         data["stats"]["displayed_points3d"] = len(chosen)
-        size = len(_encode(data).encode("utf-8"))
-        if size <= max_bytes or limit == 0:
+        size = len(_encode(data).encode("utf-8")) + 1  # Include the final newline.
+        if size <= max_bytes:
             return data
+        if limit == 0:
+            raise ValueError(f"Metadata and cameras alone require {size} bytes, exceeding --max-bytes {max_bytes}")
         # Shrink proportionally with a small margin; the loop ends once the budget is met.
         limit = max(0, min(limit - 1, int(limit * max_bytes / size * 0.98)))
 

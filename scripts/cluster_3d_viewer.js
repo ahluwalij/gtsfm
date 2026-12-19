@@ -121,7 +121,7 @@
     var size = 0.08;
     cameras.forEach(function (cam) {
       var tanV = Math.tan(((cam.fov_deg || 55) * Math.PI) / 360);
-      var tanH = tanV * (cam.aspect || 4 / 3);
+      var tanH = cam.fov_x_deg ? Math.tan((cam.fov_x_deg * Math.PI) / 360) : tanV * (cam.aspect || 4 / 3);
       var c = cam.center;
       var ahead = add(c, mul(cam.forward, size));
       var r = mul(cam.right, size * tanH);

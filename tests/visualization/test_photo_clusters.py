@@ -35,6 +35,7 @@ def _photo(
     refs: str = "NW",
     offset: str = "",
     fraction: str = "",
+    date: str = "2025:01:02",
 ) -> None:
     """Write a small image with optional nested EXIF directories.
 
@@ -45,11 +46,12 @@ def _photo(
         refs: Latitude and longitude hemispheres.
         offset: Optional UTC offset.
         fraction: Optional fractional digits.
+        date: Original EXIF calendar date.
     """
     path.parent.mkdir(parents=True, exist_ok=True)
     exif = Image.Exif()
     if time:
-        tags = {36867: f"2025:01:02 {time}"}
+        tags = {36867: f"{date} {time}"}
         if offset:
             tags[36881] = offset
         if fraction:
@@ -366,6 +368,51 @@ def test_mixed_time_kinds(tmp_path: Path) -> None:
     assert "Times marked local are camera local time" in page
 
 
+def test_offset_validation(tmp_path: Path) -> None:
+    """Handle Z and isolate malformed or unrepresentable offsets before sorting.
+
+    Args:
+        tmp_path: Temporary working directory.
+    """
+    folder = tmp_path / "photos"
+    _photo(folder / "a.jpg", offset="Z")
+    _photo(folder / "b.jpg", "17:30:01", offset="+05:30")
+    for i, value in enumerate(["+24:00", "-07:60", "bad", "+00:00:30", "+12:13:10.123"]):
+        _photo(folder / f"bad{i}.jpg", offset=value)
+    _photo(folder / "early.jpg", "00:00:00", offset="+01:00", date="0001:01:01")
+    report = cluster_photos(folder)
+    (cluster,) = report["clusters"]
+    assert cluster["images"] == ["a.jpg", "b.jpg"]
+    assert cluster["start"] == "2025-01-02T12:00:00+00:00"
+    assert cluster["end"] == "2025-01-02T17:30:01+05:30"
+    assert cluster["duration_seconds"] == 1
+    assert [item["reason"] for item in report["unplaced"]] == ["missing_or_invalid_time"] * 6
+    assert "12:00 UTC&ndash;17:30 UTC+05:30" in _page(tmp_path)
+
+
+def test_mixed_calendar_dates(tmp_path: Path) -> None:
+    """Keep dates explicit across midnight and preserve order when a date recurs.
+
+    Args:
+        tmp_path: Temporary working directory.
+    """
+    folder = tmp_path / "photos"
+    _photo(folder / "a.jpg", "00:10:00", offset="+05:30")
+    _photo(folder / "b.jpg", "18:45:00", date="2025:01:01")
+    (cluster,) = cluster_photos(folder)["clusters"]
+    assert cluster["duration_seconds"] == 300
+    page = _page(tmp_path)
+    assert "Jan 1, 2025 to Jan 2, 2025" in page
+    assert page.count("00:10 UTC+05:30&ndash;2025-01-01 18:45 local") == 2
+    assert 'class="tl-info">00:10 UTC+05:30&ndash; 2025-01-01 18:45 local' in page
+
+    _photo(folder / "c.jpg", "01:30:00", offset="+05:30")
+    page = _page(tmp_path, "--min-count", "1", "--max-time-gap", "60")
+    assert re.findall(r'class="tl-row" href="#c(\d+)"', page) == ["1", "2", "3"]
+    for left, width in re.findall(r"left:([0-9.]+)%;width:([0-9.]+)%", page):
+        assert 0 <= float(left) < 100 and 0 < float(width) <= 100 - float(left) + 1e-6
+
+
 def _write_text_model(folder: Path, points: list[tuple], offsets: dict[tuple[int, int], tuple] | None = None) -> None:
     """Write a two-camera PINHOLE COLMAP text model whose observations are exact projections.
 
@@ -465,8 +512,48 @@ def test_export_roundtrip(tmp_path: Path) -> None:
         assert all(isinstance(c, int) and 0 <= c <= 255 for c in point[3:])
     cam1, cam2 = data["cameras"]
     assert cam1["name"] == "view1.jpg" and cam1["fov_deg"] == pytest.approx(61.93, abs=0.01)
+    assert cam1["fov_x_deg"] == pytest.approx(math.degrees(2 * math.atan(320 / 500)), abs=0.01)
     assert (cam1["right"], cam1["up"], cam1["forward"]) == ([1, 0, 0], [0, -1, 0], [0, 0, 1])
     np.testing.assert_allclose(np.array(cam2["center"]) * data["scale"] + data["center"], [2, 0, 0], atol=1e-3)
+
+
+def test_colmap_image_names(tmp_path: Path) -> None:
+    """Preserve UTF-8 and whitespace through text and binary exports.
+
+    Args:
+        tmp_path: Temporary sparse model directory.
+    """
+    _write_text_model(tmp_path, _grid())
+    path = tmp_path / "images.txt"
+    names = ["Tower and cables of the Golden Gate bridge in San Francisco 64.jpg", "Baha'i gardens in Haifa 02.jpg"]
+    path.write_text(path.read_text().replace("view1.jpg", names[0]).replace("view2.jpg", names[1]))
+    model = exporter.load_model(tmp_path)
+    assert [image.name for image in model.images.values()] == names
+    info = exporter.ClusterInfo(1, "t", None, None, None, None)
+    assert [cam["name"] for cam in exporter.export_cluster(model, info)["cameras"]] == sorted(names)
+    model.images[1] = model.images[1]._replace(name="Zürich  01.jpg")
+    colmap_io.write_model(*model, str(tmp_path), ext=".bin")
+    binary = exporter.load_model(tmp_path)
+    assert binary.images[1].name == "Zürich  01.jpg"
+    assert binary.images[2].name == names[1]
+    assert exporter.export_cluster(binary, info) == exporter.export_cluster(model, info)
+
+
+def test_export_byte_budget(tmp_path: Path) -> None:
+    """Count the final newline and fail clearly if cameras alone exceed the limit.
+
+    Args:
+        tmp_path: Temporary sparse model directory.
+    """
+    _write_text_model(tmp_path, _grid())
+    target = tmp_path / "model.json"
+    command = [sys.executable, str(EXPORT_SCRIPT), str(tmp_path), "-o", str(target)]
+    subprocess.run(command, check=True)
+    limit = target.stat().st_size - 1
+    subprocess.run([*command, "--max-bytes", str(limit)], check=True)
+    assert target.stat().st_size <= limit
+    result = subprocess.run([*command, "--max-bytes", "100"], capture_output=True, text=True)
+    assert result.returncode == 2 and "exceeding --max-bytes 100" in result.stderr
 
 
 def test_export_binary_and_limits(tmp_path: Path) -> None:
@@ -565,11 +652,18 @@ def test_reconstruction_page(tmp_path: Path) -> None:
     command += ["--input-images", "2", "--runtime-seconds", "75", "--config", "<sift>", "--hardware", "rig"]
     subprocess.run(command, cwd=tmp_path, check=True, capture_output=True)
 
+    data = json.loads(export.read_text())
+    literal = '</script><b title="test">A & B</b>'
+    data["title"] = data["cameras"][0]["name"] = data["stats"]["hardware"] = literal
+    export.write_text(json.dumps(data))
+
     plain = _page(tmp_path)
     assert "<script" not in plain and "http" not in plain and "r3d" not in plain
 
     page = _page(tmp_path, "--reconstruction", f"2={export}")
     assert "http" not in page
+    assert literal not in page
+    assert page.count("&lt;/script&gt;&lt;b title=&quot;test&quot;&gt;A &amp; B&lt;/b&gt;") == 2
     assert page.count('class="r3d"') == 1 and 'href="#c2-3d"' in page and "Jump to 3D reconstruction" in page
     card = page[page.index('id="c2"') :]
     assert card.index('id="c2-3d"') < card.index("Show file names")

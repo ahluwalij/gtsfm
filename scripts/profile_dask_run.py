@@ -217,7 +217,9 @@ class StageTimer:
             end_ts: End timestamp (``time.perf_counter()``).
         """
         with self._lock:
-            self.records.append(StageRecord(name=name, start_ts=start_ts, end_ts=end_ts, duration_sec=end_ts - start_ts))
+            self.records.append(
+                StageRecord(name=name, start_ts=start_ts, end_ts=end_ts, duration_sec=end_ts - start_ts)
+            )
 
     def wrap_callable(self, name: str, fn: Callable[..., Any]) -> Callable[..., Any]:
         """Wrap a callable to record its wall-clock execution time.
@@ -779,7 +781,10 @@ def run_profiled_gtsfm(argv: list[str]) -> int:
             flush=True,
         )
         for rec in stages.records:
-            print(f"  {rec.name:40s} {rec.duration_sec:8.3f}s ({100.0 * rec.duration_sec / total_wall_sec:5.1f}%)", flush=True)
+            print(
+                f"  {rec.name:40s} {rec.duration_sec:8.3f}s ({100.0 * rec.duration_sec / total_wall_sec:5.1f}%)",
+                flush=True,
+            )
 
     return 0
 

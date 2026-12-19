@@ -12,11 +12,13 @@ This report profiles end-to-end GTSfM runs under Dask and ranks the measured bot
 - Going from 1 to 4 workers cuts total wall time from 141.5215 s to 95.7263 s (1.478x), while the front end alone
   speeds up 3.025x. Past 2 workers the serial back end sets the floor.
 - Dask data movement is small on this scene: 0.0 s of recorded transfer with 1 worker, 13.4631 s summed over workers
-  with 2 workers, and 1.1182 s with 4 workers. Recorded deserialization time was 0.0 s in all three runs.
-- Fixed overhead outside SceneOptimizer.run (imports, Dask cluster spinup, cache-root plugin registration and
-  shutdown) is 8.7068 s, 9.4881 s and 10.6489 s for 1, 2 and 4 workers.
-- The default NetVLAD global descriptor makes the worker exceed its memory budget on small machines, and the Dask
-  nanny then restarts the worker and the run fails.
+  with 2 workers, and 1.1182 s with 4 workers. Of the 13.4631 s, 12.9999 s is a single 48-byte transfer whose source
+  worker was running bundle adjustment at the time, so it is waiting, not data volume. Recorded deserialization time
+  was 0.0 s in all three runs.
+- Fixed overhead outside SceneOptimizer.run (imports, Dask cluster spinup, the harness's cache-root plugin
+  registration, SceneOptimizer construction and shutdown) is 8.7068 s, 9.4881 s and 10.6489 s for 1, 2 and 4 workers.
+- With the default NetVLAD global descriptor, the worker exceeded its memory budget on both machines tested. The
+  Dask nanny then restarted the worker and the run failed.
 
 ## Setup
 
@@ -50,20 +52,27 @@ The machine had other work running: the 1-minute load average was 3.16, 3.40 and
 
 The intended RTX 3080 rig could not be used for timed runs. Its WSL GPU driver stopped responding during this work:
 nvidia-smi and several Python processes stayed in uninterruptible sleep inside the WSL GPU driver
-(dxgglobal_acquire_process_adapter). Runs there were limited to CPU with a CUDA stub library. One rig attempt
-with the default NetVLAD retriever ran out of worker memory (see below), and a later rig attempt was still in
-two-view estimation when this report was written, so no rig timings are reported.
+(dxgglobal_acquire_process_adapter_lock). Runs there were limited to CPU with a CUDA stub library. One rig attempt
+with the default NetVLAD retriever ran out of worker memory (see below), and a later rig attempt had not finished
+when this report was written, so no rig timings are reported.
 
 ## Stage-by-stage wall clock
 
 All times are seconds. "Back end and other" is the SceneOptimizer.run time minus retrieval, image loading,
-two-view verification, 2D track generation, graph partitioning and metrics export.
+two-view verification, 2D track generation, graph partitioning and metrics export. These six timers run one after
+another in SceneOptimizer.run and do not overlap. Correspondence generation and two-view estimation are nested
+inside two-view verification and are not subtracted again.
+
+"Cache-root plugin registration" is a harness step, not part of GTSfM. It makes every worker import the GTSfM cacher
+modules. On the same Mac, a cold standalone import of those modules took 3.53 s and 3.61 s in two tries, so most of
+this step is worker-side import time. A run without the harness pays that import when workers first deserialize
+GTSfM tasks.
 
 | Stage | 1 worker | 2 workers | 4 workers |
 | --- | ---: | ---: | ---: |
 | Import gtsfm.runner | 3.5805 | 3.8488 | 3.5789 |
 | Dask cluster spinup | 0.6147 | 0.6409 | 0.7026 |
-| Cache-root plugin registration | 3.3853 | 3.7284 | 4.7192 |
+| Cache-root plugin registration (harness) | 3.3853 | 3.7284 | 4.7192 |
 | Image pair retrieval | 0.3303 | 0.4030 | 0.4319 |
 | Image loading (futures and one-view data) | 0.2759 | 0.2819 | 0.2903 |
 | Two-view verification, total | 70.3515 | 38.7153 | 23.2570 |
@@ -86,7 +95,8 @@ Share of whole process wall time:
 | Back end and other | 43.52% | 56.17% | 63.55% |
 | Outside SceneOptimizer.run | 6.15% | 8.43% | 11.12% |
 
-All three runs reconstructed the same scene: 12 of 12 cameras, about 10,075 tracks, mean reprojection error 0.16 px.
+All three runs reconstructed the same scene: 12 of 12 cameras, 10,075 to 10,076 tracks in the merged scene, mean
+reprojection error 0.16 px.
 
 ## Dask scheduler, transfer and worker use
 
@@ -100,50 +110,61 @@ All three runs reconstructed the same scene: 12 of 12 cameras, about 10,075 trac
 | Worker utilization reported by harness | 51.79% | 78.03% | 47.34% |
 | Peak process-tree RSS (MB) | 2228.42 | 3004.10 | 4380.77 |
 
-The summed compute time counts nested tasks more than once (22, 50 and 68 tasks are fully contained in another task
-on the same worker), so it is not a wall-clock figure. With one worker the front end runs inline in the driver
-process, so most front-end time does not appear in the worker task stream. With 2 or more workers the front end is
-submitted as Dask tasks.
+The summed compute time counts nested tasks more than once (22, 6 and 10 tasks are fully contained in another task
+on the same worker), so it is not a wall-clock figure. The harness utilization figure is computed from these sums,
+so it has the same double counting, and at 2 workers it also includes the 12.9999 s transfer wait.
+
+With one worker the front end runs inline in the driver process, so most front-end time does not appear in the
+worker task stream. With 2 or more workers the front end is submitted as Dask tasks.
 
 Largest back-end tasks by compute time (seconds, from the task stream):
 
 | Task | 1 worker | 2 workers | 4 workers |
 | --- | ---: | ---: | ---: |
-| _run_ba_and_evaluate | 19.4045 | 19.3790 | 20.7620 |
-| _run_post_merge_retriangulation | 16.0409 | 16.1120 | 16.6130 |
-| run_triangulation_and_evaluate | 14.1692 | 9.7200 | 8.5420 |
-| run_translation_averaging | 2.6701 | 9.3750 | 5.9840 |
-| save_gtsfm_data | 2.1580 | 2.2770 | 2.1680 |
+| _run_ba_and_evaluate | 19.4045 | 19.3788 | 20.7618 |
+| _run_post_merge_retriangulation | 16.0409 | 16.1119 | 16.6133 |
+| run_triangulation_and_evaluate | 14.1692 | 9.7200 | 8.5416 |
+| run_translation_averaging | 2.6701 | 9.3751 | 5.9838 |
+| save_gtsfm_data | 2.1580 | 2.2769 | 2.1678 |
 
-With 4 workers, per-worker busy time was unbalanced: 75.19 s on one worker versus 25.94 s, 27.53 s and 29.07 s on
-the other three. The busy worker held the long serial back-end tasks.
+run_triangulation_and_evaluate includes the time it waits on triangulate_batch subtasks. Those subtasks spread across
+workers (all 4 workers ran some with 4 workers), which is why this task gets shorter as workers are added.
+_run_ba_and_evaluate and _run_post_merge_retriangulation run as single tasks on one worker.
+
+With 4 workers, per-worker busy time was unbalanced. Busy time here is the union of compute intervals on each worker
+from the raw task stream, so nested tasks are counted once. One worker was busy 75.15 s, and the other three were
+busy 25.71 s, 27.51 s and 28.48 s. The busy worker ran rotation averaging, translation averaging, triangulation,
+bundle adjustment and post-merge retriangulation, one after another.
 
 ## Memory: NetVLAD descriptor loading
 
-The default sift_front_end.yaml retrieval uses NetVLAD global descriptors. Loading the NetVLAD weights inside a
-Dask worker pushed the worker past its memory budget:
+The default sift_front_end.yaml retrieval uses NetVLAD global descriptors. After the worker logged that it was
+loading the NetVLAD weights, running the global descriptor tasks pushed the worker past its memory budget:
 
-- On the rig (WSL, 19 GiB RAM, --worker_memory_limit 4GB), the worker reached 2.98 GiB against a 3.73 GiB limit,
-  one garbage collection pass took 95.447 s, and the nanny restarted the worker after it exceeded 95 percent of its
-  budget. The run then failed with FutureCancelledError because the scattered GlobalDescriptorCacher was lost.
-- On the Mac, the same failure happened with a 6 GB worker limit, both with the default retriever and with
-  sequential.yaml, which still builds the global descriptor object.
+- On the rig (WSL, 19 GiB RAM, --worker_memory_limit 4GB), the worker paused at 2.98 GiB (80 percent of its
+  3.73 GiB limit), one gc.collect() call took 95.447 s, and the nanny restarted the worker after it exceeded
+  95 percent of its budget. The scheduler reported that the scattered GlobalDescriptorCacher was lost, and the run
+  failed with FutureCancelledError.
+- On the Mac, the same failure happened with a 6 GB worker limit (5.59 GiB), both with the default retriever and
+  with --retriever_config_name sequential.yaml, which replaces only the retriever and still loads NetVLAD.
 
-For 12 images, exhaustive retrieval avoids this and took 0.3303 s to 0.4319 s.
+For 12 images, exhaustive retrieval with the global descriptor disabled avoids this and took 0.3303 s to 0.4319 s.
 
 ## Top bottlenecks ranked by measured time
 
 1. Serial back end, about 61 s in every run. With 4 workers it is 60.8315 s, 63.55 percent of wall time.
-   Bundle adjustment (_run_ba_and_evaluate, 19.4045 s to 20.7620 s), post-merge retriangulation
-   (_run_post_merge_retriangulation, 16.0409 s to 16.6130 s) and triangulation
-   (run_triangulation_and_evaluate, 14.1692 s with 1 worker) are single tasks that run on one worker.
+   Bundle adjustment (_run_ba_and_evaluate, 19.4045 s to 20.7618 s) and post-merge retriangulation
+   (_run_post_merge_retriangulation, 16.0409 s to 16.6133 s) are single tasks that run on one worker.
+   Triangulation (run_triangulation_and_evaluate) fans out batches and drops from 14.1692 s with 1 worker to
+   8.5416 s with 4 workers.
 2. Two-view front end with few workers. 70.3515 s with 1 worker (49.71 percent), of which correspondence
    generation is 32.2876 s and two-view estimation is 38.0062 s. It drops to 23.2570 s with 4 workers.
-3. Fixed startup and shutdown overhead, 8.7068 s to 10.6489 s. Importing gtsfm.runner takes about 3.6 s and
-   registering the cache-root plugin on the workers takes 3.3853 s to 4.7192 s.
-4. Worker memory failure while loading NetVLAD. Not a time cost when it succeeds on large machines, but it
-   stopped runs on both machines tested here with the default retriever.
-5. Uneven worker load in the back end. One of 4 workers was busy 75.19 s while the others were busy under 30 s.
+3. Fixed startup and shutdown overhead, 8.7068 s to 10.6489 s. Importing gtsfm.runner takes 3.5789 s to 3.8488 s.
+   The harness's cache-root plugin registration takes 3.3853 s to 4.7192 s, which is mostly workers importing GTSfM
+   modules that a run without the harness would import later.
+4. Worker memory failure in NetVLAD global descriptor tasks. This costs no time on machines with enough worker
+   memory, but it stopped runs on both machines tested here with the default retriever.
+5. Uneven worker load in the back end. One of 4 workers was busy 75.15 s while the others were busy under 30 s.
 
 ## Recommendations
 
@@ -153,7 +174,8 @@ For 12 images, exhaustive retrieval avoids this and took 0.3303 s to 0.4319 s.
 2. Use more than one Dask worker for the front end. Two workers cut two-view verification from 70.3515 s to
    38.7153 s, and four workers cut it to 23.2570 s.
 3. Avoid loading NetVLAD in workers on machines with small worker memory limits, or raise the limit. For small image
-   sets, exhaustive or sequential retrieval without global descriptors avoids the failure.
+   sets, exhaustive retrieval with image_pairs_generator.global_descriptor=null avoided the failure here. Switching
+   only the retriever to sequential.yaml did not avoid it, because NetVLAD is still loaded.
 4. Startup overhead is small in absolute terms (under 11 s here) but grows as a share of short runs. It matters
    most when many small clusters are reconstructed one after another.
 5. Transfer and deserialization are not bottlenecks on this 12-image scene. Recheck them on larger scenes before

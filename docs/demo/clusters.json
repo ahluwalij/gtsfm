@@ -47,8 +47,8 @@
         "Wikimedia SF 11th meet-up 2010-02-06 048.jpg",
         "Wikimedia SF 11th meet-up 2010-02-06 049.jpg"
       ],
-      "start": "2010-02-06T15:12:46.160000+00:00",
-      "end": "2010-02-06T16:38:31.410000+00:00",
+      "start": "2010-02-06T15:12:46.160000",
+      "end": "2010-02-06T16:38:31.410000",
       "duration_seconds": 5145.25,
       "centroid": {
         "lat": 37.786907049999996,
@@ -94,8 +94,8 @@
         "SF Chronicle Wine competition Public tasting 2010-02-20 76.jpg",
         "SF Chronicle Wine competition Public tasting 2010-02-20 77.jpg"
       ],
-      "start": "2010-02-20T14:05:20.320000+00:00",
-      "end": "2010-02-20T16:35:09.410000+00:00",
+      "start": "2010-02-20T14:05:20.320000",
+      "end": "2010-02-20T16:35:09.410000",
       "duration_seconds": 8989.09,
       "centroid": {
         "lat": 37.80863115,
@@ -136,8 +136,8 @@
         "Cables of the Golden Gate bridge in San Francisco 115.jpg",
         "Boats sailing off Tiburon in the San Francisco Bay.jpg"
       ],
-      "start": "2010-09-25T10:42:08.230000+00:00",
-      "end": "2010-09-25T11:05:52.750000+00:00",
+      "start": "2010-09-25T10:42:08.230000",
+      "end": "2010-09-25T11:05:52.750000",
       "duration_seconds": 1424.52,
       "centroid": {
         "lat": 37.812759416724084,
@@ -151,8 +151,8 @@
         "Geek I like you - Exhibitor at APExpo 2010 011.jpg",
         "Unemployed Man - Exhibitor at APExpo 2010 012.jpg"
       ],
-      "start": "2010-10-16T11:22:03.420000+00:00",
-      "end": "2010-10-16T11:23:11.260000+00:00",
+      "start": "2010-10-16T11:22:03.420000",
+      "end": "2010-10-16T11:23:11.260000",
       "duration_seconds": 67.84,
       "centroid": {
         "lat": 37.77164805,
@@ -169,8 +169,8 @@
         "Exhibitor at APExpo 2010 049.jpg",
         "Exhibitor at APExpo 2010 059.jpg"
       ],
-      "start": "2010-10-16T12:51:38.660000+00:00",
-      "end": "2010-10-16T13:23:17.560000+00:00",
+      "start": "2010-10-16T12:51:38.660000",
+      "end": "2010-10-16T13:23:17.560000",
       "duration_seconds": 1898.9,
       "centroid": {
         "lat": 37.77164805,
@@ -190,8 +190,8 @@
         "Lynda Barry at APExpo 2010 168.jpg",
         "Lynda Barry at APExpo 2010 171.jpg"
       ],
-      "start": "2010-10-16T16:57:10.420000+00:00",
-      "end": "2010-10-16T17:23:44.290000+00:00",
+      "start": "2010-10-16T16:57:10.420000",
+      "end": "2010-10-16T17:23:44.290000",
       "duration_seconds": 1593.87,
       "centroid": {
         "lat": 37.77164805,
@@ -213,8 +213,8 @@
         "Source Four PAR lights - 37th G8 summit in Deauville 012.jpg",
         "Cameramen and professional video cameras - 37th G8 summit in Deauville 021.jpg"
       ],
-      "start": "2011-05-24T14:37:28+00:00",
-      "end": "2011-05-24T15:12:00.420000+00:00",
+      "start": "2011-05-24T14:37:28",
+      "end": "2011-05-24T15:12:00.420000",
       "duration_seconds": 2072.42,
       "centroid": {
         "lat": 49.360337827159256,
@@ -228,8 +228,8 @@
         "Police vehicles - 37th G8 summit in Deauville 025.jpg",
         "Deauville-La Touques racecourse 001.jpg"
       ],
-      "start": "2011-05-24T15:28:31.580000+00:00",
-      "end": "2011-05-24T15:31:14.420000+00:00",
+      "start": "2011-05-24T15:28:31.580000",
+      "end": "2011-05-24T15:31:14.420000",
       "duration_seconds": 162.84,
       "centroid": {
         "lat": 49.35375081911436,
@@ -243,8 +243,8 @@
         "Les planches de Deauville - 37th G8 summit in Deauville 028.jpg",
         "Old woman walking on Les Planches de Deauville.jpg"
       ],
-      "start": "2011-05-24T16:11:01.320000+00:00",
-      "end": "2011-05-24T16:11:33.420000+00:00",
+      "start": "2011-05-24T16:11:01.320000",
+      "end": "2011-05-24T16:11:33.420000",
       "duration_seconds": 32.1,
       "centroid": {
         "lat": 49.35942581666678,
@@ -273,8 +273,8 @@
         "Gay pride 206 - Marche des fiert\u00e9s Toulouse 2011.jpg",
         "Gay pride 211 - Marche des fiert\u00e9s Toulouse 2011.jpg"
       ],
-      "start": "2011-06-18T15:27:48.920000+00:00",
-      "end": "2011-06-18T15:45:28.830000+00:00",
+      "start": "2011-06-18T15:27:48.920000",
+      "end": "2011-06-18T15:45:28.830000",
       "duration_seconds": 1059.91,
       "centroid": {
         "lat": 43.60048755237946,
@@ -297,8 +297,8 @@
         "Gay pride 272 - Marche des fiert\u00e9s Toulouse 2011.jpg",
         "Gay pride 279 - Marche des fiert\u00e9s Toulouse 2011.jpg"
       ],
-      "start": "2011-06-18T15:51:35.150000+00:00",
-      "end": "2011-06-18T16:16:43+00:00",
+      "start": "2011-06-18T15:51:35.150000",
+      "end": "2011-06-18T16:16:43",
       "duration_seconds": 1507.85,
       "centroid": {
         "lat": 43.60088771706615,
@@ -312,8 +312,8 @@
         "Gay pride 285 - Marche des fiert\u00e9s Toulouse 2011.jpg",
         "Gay pride 288 - Marche des fiert\u00e9s Toulouse 2011.jpg"
       ],
-      "start": "2011-06-18T16:21:41.490000+00:00",
-      "end": "2011-06-18T16:22:09.720000+00:00",
+      "start": "2011-06-18T16:21:41.490000",
+      "end": "2011-06-18T16:22:09.720000",
       "duration_seconds": 28.23,
       "centroid": {
         "lat": 43.60371165838849,
@@ -338,8 +338,8 @@
         "Baha'i gardens in Haifa 36.jpg",
         "Baha'i gardens in Haifa 37.jpg"
       ],
-      "start": "2011-08-07T08:49:31.320000+00:00",
-      "end": "2011-08-07T09:42:13.750000+00:00",
+      "start": "2011-08-07T08:49:31.320000",
+      "end": "2011-08-07T09:42:13.750000",
       "duration_seconds": 3162.43,
       "centroid": {
         "lat": 32.81269255777793,
@@ -367,8 +367,8 @@
         "Ursula Malbin sculpture garden in Haifa 21.jpg",
         "Ursula Malbin sculpture garden in Haifa 22.jpg"
       ],
-      "start": "2011-08-07T13:09:10.060000+00:00",
-      "end": "2011-08-07T13:20:52.820000+00:00",
+      "start": "2011-08-07T13:09:10.060000",
+      "end": "2011-08-07T13:20:52.820000",
       "duration_seconds": 702.76,
       "centroid": {
         "lat": 32.816013426307386,
@@ -384,8 +384,8 @@
         "An-Najah University, Nablus 002 - Aug 2011.jpg",
         "Media Center at An-Najah University, Nablus 013 - Aug 2011.jpg"
       ],
-      "start": "2011-08-08T12:05:48.330000+00:00",
-      "end": "2011-08-08T12:10:48.820000+00:00",
+      "start": "2011-08-08T12:05:48.330000",
+      "end": "2011-08-08T12:10:48.820000",
       "duration_seconds": 300.49,
       "centroid": {
         "lat": 32.22752082917288,
@@ -399,8 +399,8 @@
         "Love Palestine, Hate racism - Nablus 002 - Aug 2011.jpg",
         "The word Freedom - Nablus 003 - Aug 2011.jpg"
       ],
-      "start": "2011-08-08T13:48:27.810000+00:00",
-      "end": "2011-08-08T13:48:42.310000+00:00",
+      "start": "2011-08-08T13:48:27.810000",
+      "end": "2011-08-08T13:48:42.310000",
       "duration_seconds": 14.5,
       "centroid": {
         "lat": 32.20814166666667,
@@ -419,8 +419,8 @@
         "St. Photina Church at Bir Ya'qub, Nablus 011 - Aug 2011.jpg",
         "St. Photina Church at Bir Ya'qub, Nablus 013 - Aug 2011.jpg"
       ],
-      "start": "2011-08-08T15:00:43.570000+00:00",
-      "end": "2011-08-08T15:21:50.660000+00:00",
+      "start": "2011-08-08T15:00:43.570000",
+      "end": "2011-08-08T15:21:50.660000",
       "duration_seconds": 1267.09,
       "centroid": {
         "lat": 32.20893880253189,
@@ -442,8 +442,8 @@
         "Candy at a factory in Nablus 026 - Aug 2011.jpg",
         "Candy in the making in Nablus 027 - Aug 2011.jpg"
       ],
-      "start": "2011-08-08T16:31:23.840000+00:00",
-      "end": "2011-08-08T16:50:19.420000+00:00",
+      "start": "2011-08-08T16:31:23.840000",
+      "end": "2011-08-08T16:50:19.420000",
       "duration_seconds": 1135.58,
       "centroid": {
         "lat": 32.21895349190555,
@@ -461,8 +461,8 @@
         "Bags of spices in Nablus 038 - Aug 2011.jpg",
         "Bags of cardamom in Nablus 039 - Aug 2011.jpg"
       ],
-      "start": "2011-08-08T17:11:18.500000+00:00",
-      "end": "2011-08-08T17:13:33.670000+00:00",
+      "start": "2011-08-08T17:11:18.500000",
+      "end": "2011-08-08T17:13:33.670000",
       "duration_seconds": 135.17,
       "centroid": {
         "lat": 32.218555,
@@ -476,8 +476,8 @@
         "Ma'ale Efrayim. Jordan Valley, West Bank 028 - Aug 2011.jpg",
         "Gas station. Jordan Valley, West Bank 033 - Aug 2011.jpg"
       ],
-      "start": "2011-08-09T08:23:08.080000+00:00",
-      "end": "2011-08-09T08:27:17.050000+00:00",
+      "start": "2011-08-09T08:23:08.080000",
+      "end": "2011-08-09T08:27:17.050000",
       "duration_seconds": 248.97,
       "centroid": {
         "lat": 32.06642333495408,
@@ -495,8 +495,8 @@
         "Wattle and daub. Jordan Valley, West Bank 121 - Aug 2011.jpg",
         "Jordan Valley, West Bank 123 - Aug 2011.jpg"
       ],
-      "start": "2011-08-09T09:18:22.240000+00:00",
-      "end": "2011-08-09T09:26:59.330000+00:00",
+      "start": "2011-08-09T09:18:22.240000",
+      "end": "2011-08-09T09:26:59.330000",
       "duration_seconds": 517.09,
       "centroid": {
         "lat": 32.16833666666667,
@@ -516,8 +516,8 @@
         "Wooden wheel. Dead Sea 124 - Aug 2011.jpg",
         "Lifeguard tower. Dead Sea 126 - Aug 2011.jpg"
       ],
-      "start": "2011-08-09T13:56:53.390000+00:00",
-      "end": "2011-08-09T14:47:18.890000+00:00",
+      "start": "2011-08-09T13:56:53.390000",
+      "end": "2011-08-09T14:47:18.890000",
       "duration_seconds": 3025.5,
       "centroid": {
         "lat": 31.762371456678487,
@@ -539,8 +539,8 @@
         "Exit from the Grotto of the Nativity, Bethlehem 028 - Aug 2011.jpg",
         "Graffiti at the Church of the Nativity, Bethlehem 031 - Aug 2011.jpg"
       ],
-      "start": "2011-08-09T16:18:31.500000+00:00",
-      "end": "2011-08-09T16:36:51.250000+00:00",
+      "start": "2011-08-09T16:18:31.500000",
+      "end": "2011-08-09T16:36:51.250000",
       "duration_seconds": 1099.75,
       "centroid": {
         "lat": 31.704462994589186,
@@ -555,8 +555,8 @@
         "Ceiling. Church of Saint Catherine. Bethlehem 043 - Aug 2011.jpg",
         "Statue of St. Jerome in Bethlehem 046 - Aug 2011.jpg"
       ],
-      "start": "2011-08-09T16:40:36+00:00",
-      "end": "2011-08-09T16:43:32.840000+00:00",
+      "start": "2011-08-09T16:40:36",
+      "end": "2011-08-09T16:43:32.840000",
       "duration_seconds": 176.84,
       "centroid": {
         "lat": 31.704582766675575,
@@ -593,8 +593,8 @@
         "Crusader graffiti. Church of the Holy Sepulchre, Jerusalem 059 - Aug 2011.jpg",
         "Golgotha prayers. Church of the Holy Sepulchre, Jerusalem 062 - Aug 2011.jpg"
       ],
-      "start": "2011-08-10T08:31:42.740000+00:00",
-      "end": "2011-08-10T09:11:34.840000+00:00",
+      "start": "2011-08-10T08:31:42.740000",
+      "end": "2011-08-10T09:11:34.840000",
       "duration_seconds": 2392.1,
       "centroid": {
         "lat": 31.77834718601084,

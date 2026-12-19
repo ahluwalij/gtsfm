@@ -3,17 +3,29 @@
 import base64
 import io
 import json
+import math
+import re
+import shutil
 import subprocess
 import sys
+from html.parser import HTMLParser
 from pathlib import Path
 
+import numpy as np
 import pytest
 from PIL import Image
 from PIL.TiffImagePlugin import IFDRational
 
+import thirdparty.colmap.scripts.python.read_write_model as colmap_io
 from visualization.photo_clusters import cluster_photos
 
-SCRIPT = Path(__file__).resolve().parents[2] / "scripts" / "cluster_photos.py"
+SCRIPTS = Path(__file__).resolve().parents[2] / "scripts"
+SCRIPT = SCRIPTS / "cluster_photos.py"
+EXPORT_SCRIPT = SCRIPTS / "export_cluster_3d.py"
+sys.path.insert(0, str(SCRIPTS))
+
+import cluster_photos as report_cli
+import export_cluster_3d as exporter
 
 
 def _photo(
@@ -55,7 +67,7 @@ def _photo(
 
 @pytest.mark.parametrize("refs,sign", [("NW", 1), ("SE", -1)])
 def test_exif(tmp_path: Path, refs: str, sign: int) -> None:
-    """Check signed rational GPS and UTC conversion with fractional seconds.
+    """Check signed rational GPS and a preserved UTC offset with fractional seconds.
 
     Args:
         tmp_path: Temporary photo directory.
@@ -64,7 +76,7 @@ def test_exif(tmp_path: Path, refs: str, sign: int) -> None:
     """
     _photo(tmp_path / "a.jpg", seconds=9, refs=refs, offset="-07:30", fraction="0123")
     (cluster,) = cluster_photos(tmp_path, min_count=1)["clusters"]
-    assert cluster["start"] == "2025-01-02T19:30:00.012300+00:00"
+    assert cluster["start"] == "2025-01-02T12:00:00.012300-07:30"
     assert cluster["centroid"] == pytest.approx({"lat": sign * 37.5025, "lon": -sign * (122.25 + 1.5 / 3600)})
 
 
@@ -155,8 +167,8 @@ def test_cli(tmp_path: Path) -> None:
                 "id": 1,
                 "images": ["a.jpg", "trip/b.JPEG"],
                 "count": 2,
-                "start": "2025-01-02T12:00:00+00:00",
-                "end": "2025-01-02T12:30:00+00:00",
+                "start": "2025-01-02T12:00:00",
+                "end": "2025-01-02T12:30:00",
                 "duration_seconds": 1800,
                 "centroid": {"lat": pytest.approx(37.5), "lon": pytest.approx(-122.250416667)},
             }
@@ -266,7 +278,6 @@ def test_rotated_thumbnail(tmp_path: Path) -> None:
     Args:
         tmp_path: Temporary photo directory.
     """
-    sys.path.insert(0, str(SCRIPT.parents[1] / "scripts"))
     from cluster_photos import _thumbnail
 
     exif = Image.Exif()
@@ -277,3 +288,339 @@ def test_rotated_thumbnail(tmp_path: Path) -> None:
     thumb = Image.open(io.BytesIO(base64.b64decode(uri.split(",", 1)[1])))
     assert thumb.size == (16, 16)
     assert _thumbnail(tmp_path / "missing.jpg") is None
+
+
+def _page(tmp_path: Path, *extra: str) -> str:
+    """Run the report CLI on tmp_path/photos without thumbnails and return clusters.html.
+
+    Thumbnails are off so random base64 text cannot contain the strings under test.
+
+    Args:
+        tmp_path: Working directory holding the photos folder.
+        extra: Additional command-line arguments.
+
+    Returns:
+        The page text.
+    """
+    command = [sys.executable, str(SCRIPT), "photos", "--output-dir", "out", "--thumbnails", "0", *extra]
+    subprocess.run(command, cwd=tmp_path, check=True, capture_output=True)
+    return (tmp_path / "out" / "clusters.html").read_text()
+
+
+def test_naive_local_time(tmp_path: Path) -> None:
+    """Keep times without OffsetTimeOriginal as camera local time, never labeled UTC.
+
+    Args:
+        tmp_path: Temporary working directory.
+    """
+    folder = tmp_path / "photos"
+    _photo(folder / "a.jpg", "12:00:00")
+    _photo(folder / "b.jpg", "12:10:00", offset="   :  ")  # EXIF placeholder for an unknown offset.
+    (cluster,) = cluster_photos(folder)["clusters"]
+    assert (cluster["start"], cluster["end"]) == ("2025-01-02T12:00:00", "2025-01-02T12:10:00")
+    page = _page(tmp_path)
+    assert "UTC" not in page and "+00:00" not in page
+    assert "Camera local time (EXIF DateTimeOriginal; no timezone offset recorded)." in page
+    assert page.count("12:00&ndash;12:10 local") == 2  # Day header and card.
+
+
+@pytest.mark.parametrize("offset,label", [("-07:30", "UTC-07:30"), ("+05:45", "UTC+05:45"), ("+00:00", "UTC")])
+def test_offset_time(tmp_path: Path, offset: str, label: str) -> None:
+    """Preserve an explicit OffsetTimeOriginal in JSON and show it in the page.
+
+    Args:
+        tmp_path: Temporary working directory.
+        offset: Recorded EXIF offset.
+        label: Expected zone label.
+    """
+    folder = tmp_path / "photos"
+    _photo(folder / "a.jpg", "12:00:00", offset=offset)
+    _photo(folder / "b.jpg", "12:10:00", offset=offset)
+    (cluster,) = cluster_photos(folder)["clusters"]
+    assert cluster["start"] == f"2025-01-02T12:00:00{offset}"
+    page = _page(tmp_path)
+    assert page.count(f"12:00&ndash;12:10 {label}") == 2  # Day header and card.
+    assert f"Times in {label} (EXIF OffsetTimeOriginal)." in page
+    assert " local" not in page and page.count("UTC") == 3
+
+
+def test_mixed_time_kinds(tmp_path: Path) -> None:
+    """Order and chain aware times by UTC instant and naive times by wall clock in one folder.
+
+    Args:
+        tmp_path: Temporary working directory.
+    """
+    folder = tmp_path / "photos"
+    _photo(folder / "a.jpg", "12:00:00")
+    _photo(folder / "b.jpg", "11:00:05", offset="-01:00")  # 12:00:05 UTC.
+    _photo(folder / "c.jpg", "13:00:10", offset="+01:00")  # 12:00:10 UTC.
+    _photo(folder / "d.jpg", "12:00:30")
+    report = cluster_photos(folder, max_time_gap=10)
+    (cluster,) = report["clusters"]
+    assert cluster["images"] == ["a.jpg", "b.jpg", "c.jpg"]
+    assert (cluster["start"], cluster["end"]) == ("2025-01-02T12:00:00", "2025-01-02T13:00:10+01:00")
+    assert cluster["duration_seconds"] == 10
+    assert report["unplaced"] == [{"path": "d.jpg", "reason": "below_min_count"}]
+    page = _page(tmp_path, "--max-time-gap", "10")
+    assert page.count("12:00 local&ndash;13:00 UTC+01:00") == 2
+    assert "Times marked local are camera local time" in page
+
+
+def _write_text_model(folder: Path, points: list[tuple], offsets: dict[tuple[int, int], tuple] | None = None) -> None:
+    """Write a two-camera PINHOLE COLMAP text model whose observations are exact projections.
+
+    Camera 1 sits at the origin looking along +z. Camera 2 sits at x = 2 looking along -x.
+
+    Args:
+        folder: Output directory.
+        points: (x, y, z) world points, all visible to both cameras.
+        offsets: Pixel offsets added to the observation of point j in image i, keyed by (i, j).
+    """
+    offsets = offsets or {}
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / "cameras.txt").write_text("# id model w h params\n1 PINHOLE 640 480 500 400 320 240\n")
+    half = math.sqrt(0.5)
+    poses = {1: ((1, 0, 0, 0), (0, 0, 0)), 2: ((half, 0, half, 0), (0, 0, 2))}
+    lines = ["# images"]
+    for i, (q, t) in poses.items():
+        iRw = colmap_io.qvec2rotmat(np.array(q, dtype=float))
+        observations = []
+        for j, xyz in enumerate(points):
+            x, y, z = iRw @ np.array(xyz, dtype=float) + np.array(t, dtype=float)
+            du, dv = offsets.get((i, j), (0, 0))
+            observations.append(f"{500 * x / z + 320 + du} {400 * y / z + 240 + dv} {j}")
+        lines += [f"{i} {' '.join(map(str, q))} {' '.join(map(str, t))} 1 view{i}.jpg", " ".join(observations)]
+    (folder / "images.txt").write_text("\n".join(lines) + "\n")
+    rows = [f"{j} {x} {y} {z} {10 * j % 256} 128 255 0.5 1 {j} 2 {j}" for j, (x, y, z) in enumerate(points)]
+    (folder / "points3D.txt").write_text("# points\n" + "\n".join(rows) + "\n")
+
+
+def _grid() -> list[tuple]:
+    """Twenty points around (0, 0, 5) and one far outlier.
+
+    Returns:
+        World points.
+    """
+    return [(0.1 * (k % 5) - 0.2, 0.1 * (k // 5) - 0.2, 5.0 + 0.05 * k) for k in range(20)] + [(1.0, 1.0, 400.0)]
+
+
+def test_camera_axes() -> None:
+    """Convert COLMAP quaternions and translations to world-frame centers and axes."""
+    half = math.sqrt(0.5)
+    center, right, up, forward = exporter.camera_axes(np.array([1.0, 0, 0, 0]), np.array([1.0, 2, 3]))
+    np.testing.assert_allclose(center, [-1, -2, -3])
+    np.testing.assert_allclose(np.stack([right, up, forward]), [[1, 0, 0], [0, -1, 0], [0, 0, 1]], atol=1e-12)
+    center, right, up, forward = exporter.camera_axes(np.array([half, 0, half, 0]), np.array([0, 0, 2.0]))
+    np.testing.assert_allclose(
+        np.stack([center, right, up, forward]), [[2, 0, 0], [0, 0, 1], [0, -1, 0], [-1, 0, 0]], atol=1e-12
+    )
+
+
+def test_projection_models() -> None:
+    """Apply COLMAP radial and tangential distortion."""
+    point = np.array([[1.0, 0.0, 1.0]])
+    camera = colmap_io.Camera(1, "OPENCV", 640, 480, np.array([100, 100, 0, 0, 0.1, 0, 0.01, 0]))
+    np.testing.assert_allclose(exporter.project(camera, point), [[110, 1]])
+    camera = colmap_io.Camera(1, "SIMPLE_RADIAL", 640, 480, np.array([100, 5, 6, 0.1]))
+    np.testing.assert_allclose(exporter.project(camera, point), [[115, 6]])
+    assert exporter.vertical_fov_deg(colmap_io.Camera(1, "PINHOLE", 640, 480, np.array([500, 240, 320, 240]))) == 90
+
+
+def test_export_roundtrip(tmp_path: Path) -> None:
+    """Export a text model through the CLI and check the schema, error, filtering and rounding.
+
+    Args:
+        tmp_path: Temporary directory.
+    """
+    sparse = tmp_path / "sparse"
+    _write_text_model(sparse, _grid(), offsets={(1, 0): (3, 4), (2, 5): (-6, 8)})
+    meta = tmp_path / "meta.json"
+    meta.write_text(json.dumps({"cluster_id": 13, "title": "Old", "input_images": 3, "config": "sift"}))
+    out = tmp_path / "out" / "c13.json"
+    command = [sys.executable, str(EXPORT_SCRIPT), str(sparse), "-o", str(out), "--metadata", str(meta)]
+    command += ["--title", "Fountain", "--runtime-seconds", "45.2", "--hardware", "M2 laptop"]
+    command += ["--outlier-percentile", "95"]
+    subprocess.run(command, check=True, capture_output=True)
+    data = json.loads(out.read_text())
+    assert set(data) == {"cluster_id", "title", "stats", "center", "scale", "points", "cameras"}
+    assert (data["cluster_id"], data["title"]) == (13, "Fountain")
+    stats = data["stats"]
+    # Two of the 42 observations are off by 5 and 10 pixels; the rest project exactly.
+    assert stats["mean_reproj_error_px"] == pytest.approx(15 / 42, abs=1e-3)
+    assert stats == {
+        "input_images": 3,
+        "registered_cameras": 2,
+        "num_points3d": 21,
+        "displayed_points3d": 20,
+        "mean_reproj_error_px": stats["mean_reproj_error_px"],
+        "runtime_seconds": 45.2,
+        "config": "sift",
+        "hardware": "M2 laptop",
+    }
+    world = np.array([p[:3] for p in data["points"]]) * data["scale"] + np.array(data["center"])
+    assert world[:, 2].max() < 7  # The far outlier at z = 400 was dropped.
+    assert np.abs(np.array([p[:3] for p in data["points"]])).max() <= 1.0001
+    for point in data["points"]:
+        assert all(round(v, 4) == v for v in point[:3])
+        assert all(isinstance(c, int) and 0 <= c <= 255 for c in point[3:])
+    cam1, cam2 = data["cameras"]
+    assert cam1["name"] == "view1.jpg" and cam1["fov_deg"] == pytest.approx(61.93, abs=0.01)
+    assert (cam1["right"], cam1["up"], cam1["forward"]) == ([1, 0, 0], [0, -1, 0], [0, 0, 1])
+    np.testing.assert_allclose(np.array(cam2["center"]) * data["scale"] + data["center"], [2, 0, 0], atol=1e-3)
+
+
+def test_export_binary_and_limits(tmp_path: Path) -> None:
+    """Read the binary format and shrink the cloud to the point and byte limits.
+
+    Args:
+        tmp_path: Temporary directory.
+    """
+    _write_text_model(tmp_path / "txt", _grid())
+    model = exporter.load_model(tmp_path / "txt")
+    (tmp_path / "bin").mkdir()
+    colmap_io.write_model(model.cameras, model.images, model.points3d, str(tmp_path / "bin"), ext=".bin")
+    binary = exporter.load_model(tmp_path / "bin")
+    info = exporter.ClusterInfo(1, "t", None, None, None, None)
+    full = exporter.export_cluster(binary, info, percentile=100)
+    assert full == exporter.export_cluster(model, info, percentile=100)
+    assert full["stats"]["displayed_points3d"] == 21 and full["stats"]["mean_reproj_error_px"] == 0
+    few = exporter.export_cluster(model, info, max_points=5, percentile=100)
+    assert few["stats"]["displayed_points3d"] == 5
+    assert all(p in full["points"] for p in few["points"])
+    small = exporter.export_cluster(model, info, max_bytes=900, percentile=100)
+    assert 0 < small["stats"]["displayed_points3d"] < 21
+    assert len(json.dumps(small, separators=(",", ":"))) <= 900
+    with pytest.raises(FileNotFoundError):
+        exporter.load_model(tmp_path)
+
+
+class _Tags(HTMLParser):
+    """Collect script bodies and check that container elements are balanced."""
+
+    VOID = {"meta", "img", "br", "input", "link", "circle", "path", "rect"}
+
+    def __init__(self) -> None:
+        """Start with an empty element stack."""
+        super().__init__()
+        self.stack: list[str] = []
+        self.scripts: list[tuple[str | None, str]] = []
+        self.errors: list[str] = []
+
+    def handle_starttag(self, tag: str, attrs: list) -> None:
+        """Push a non-void element.
+
+        Args:
+            tag: Element name.
+            attrs: Attribute pairs.
+        """
+        if tag == "script":
+            self.scripts.append((dict(attrs).get("type"), ""))
+        if tag not in self.VOID:
+            self.stack.append(tag)
+
+    def handle_startendtag(self, tag: str, attrs: list) -> None:
+        """Ignore self-closing SVG elements.
+
+        Args:
+            tag: Element name.
+            attrs: Attribute pairs.
+        """
+
+    def handle_endtag(self, tag: str) -> None:
+        """Pop the matching element.
+
+        Args:
+            tag: Element name.
+        """
+        if not self.stack or self.stack[-1] != tag:
+            self.errors.append(f"unexpected </{tag}> with open {self.stack[-3:]}")
+            return
+        self.stack.pop()
+
+    def handle_data(self, data: str) -> None:
+        """Accumulate script text.
+
+        Args:
+            data: Text content.
+        """
+        if self.stack and self.stack[-1] == "script":
+            kind, text = self.scripts[-1]
+            self.scripts[-1] = (kind, text + data)
+
+
+def test_reconstruction_page(tmp_path: Path) -> None:
+    """Embed the 3D viewer and stats in one cluster card only when asked.
+
+    Args:
+        tmp_path: Temporary working directory.
+    """
+    folder = tmp_path / "photos"
+    _photo(folder / "a.jpg")
+    _photo(folder / "b.jpg", "12:10:00")
+    _photo(folder / "c.jpg", "15:00:00")
+    _photo(folder / "d.jpg", "15:10:00")
+    _write_text_model(tmp_path / "sparse", _grid(), offsets={(1, 0): (3, 4)})
+    export = tmp_path / "exports" / "c2 <3d>.json"
+    command = [sys.executable, str(EXPORT_SCRIPT), "sparse", "-o", str(export), "--cluster-id", "2"]
+    command += ["--input-images", "2", "--runtime-seconds", "75", "--config", "<sift>", "--hardware", "rig"]
+    subprocess.run(command, cwd=tmp_path, check=True, capture_output=True)
+
+    plain = _page(tmp_path)
+    assert "<script" not in plain and "http" not in plain and "r3d" not in plain
+
+    page = _page(tmp_path, "--reconstruction", f"2={export}")
+    assert "http" not in page
+    assert page.count('class="r3d"') == 1 and 'href="#c2-3d"' in page and "Jump to 3D reconstruction" in page
+    card = page[page.index('id="c2"') :]
+    assert card.index('id="c2-3d"') < card.index("Show file names")
+    assert page.index('id="c1"') < page.index('id="c2"') < page.index('id="c2-3d"')
+    for text in (
+        "<dt>Registered cameras</dt><dd>2 / 2</dd>",
+        "<dd>21 (20 shown)</dd>",
+        "<dd>0.12 px</dd>",
+        "<dd>1 min</dd>",
+    ):
+        assert text in page
+    assert "<dd>&lt;sift&gt;</dd>" in page and "<sift>" not in page and "touch-action:none" in page
+    assert re.findall(r'data-act="(\w+)"', page) == ["reset", "cameras", "smaller", "bigger", "spin"]
+
+    tags = _Tags()
+    tags.feed(page)
+    tags.close()
+    assert not tags.errors and tags.stack == []
+    (payload,) = [text for kind, text in tags.scripts if kind == "application/json"]
+    assert json.loads(payload) == json.loads(export.read_text())
+    (code,) = [text for kind, text in tags.scripts if kind is None]
+    assert code.strip() == (SCRIPTS / "cluster_3d_viewer.js").read_text().strip()
+    node = shutil.which("node")
+    if node:
+        (tmp_path / "viewer.js").write_text(code)
+        subprocess.run([node, "--check", str(tmp_path / "viewer.js")], check=True)
+
+    bad = subprocess.run(
+        [sys.executable, str(SCRIPT), "photos", "--output-dir", "out", "--reconstruction", f"9={export}"],
+        cwd=tmp_path,
+        capture_output=True,
+        text=True,
+    )
+    assert bad.returncode == 2 and "no cluster 9" in bad.stderr
+
+
+def test_reconstruction_fetch(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Fetch large exports by a URL relative to the page instead of embedding them.
+
+    Args:
+        tmp_path: Temporary directory.
+        monkeypatch: Lowers the embedding limit.
+    """
+    export = tmp_path / "exports" / "c 1.json"
+    export.parent.mkdir()
+    export.write_text(json.dumps({"stats": {"registered_cameras": 1, "num_points3d": 0}, "points": [], "cameras": []}))
+    monkeypatch.setattr(report_cli, "INLINE_MAX_BYTES", 10)
+    rec = report_cli.load_reconstruction(1, export, tmp_path / "out")
+    assert (rec.src, rec.inline) == ("../exports/c%201.json", False)
+    html = report_cli._viewer(rec)
+    assert 'data-src="../exports/c%201.json"' in html and "application/json" not in html
+    export.write_text("[]")
+    with pytest.raises(ValueError):
+        report_cli.load_reconstruction(1, export, tmp_path)

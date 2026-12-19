@@ -1,4 +1,8 @@
-"""Group geotagged photos and write clusters.json and an offline clusters.html."""
+"""Group geotagged photos and write clusters.json and an offline clusters.html.
+
+With --reconstruction CLUSTER_ID=PATH the page also embeds an interactive 3D viewer for the
+JSON that scripts/export_cluster_3d.py wrote for that cluster. Without it the page has no scripts.
+"""
 
 from __future__ import annotations
 
@@ -9,18 +13,24 @@ import io
 import json
 import logging
 import math
+import os
 import sys
 from collections import Counter
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
-from typing import Any
+from typing import Any, NamedTuple
+from urllib.parse import quote
 
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from PIL import Image, ImageOps
 
-from visualization.photo_clusters import IMAGE_SUFFIXES, cluster_photos
+from visualization.photo_clusters import IMAGE_SUFFIXES, cluster_photos, instant
+
+VIEWER_JS = Path(__file__).resolve().with_name("cluster_3d_viewer.js")
+# Reconstructions up to this size are embedded so the page also works when opened from disk.
+INLINE_MAX_BYTES = 600_000
 
 
 def _seconds(value: str) -> float:
@@ -68,6 +78,61 @@ def _duration(seconds: float) -> str:
     if minutes < 60:
         return f"{minutes} min"
     return f"{minutes // 60} h {minutes % 60:02d} min"
+
+
+def _zone(time: datetime) -> str:
+    """Name the clock a capture time is shown in.
+
+    Args:
+        time: Aware time in its recorded offset, or naive camera local time.
+
+    Returns:
+        "local" for naive times, "UTC" for a zero offset, otherwise for example "UTC-07:30".
+    """
+    offset = time.utcoffset()
+    if offset is None:
+        return "local"
+    if not offset:
+        return "UTC"
+    sign = "-" if offset < timedelta(0) else "+"
+    minutes = abs(int(offset.total_seconds())) // 60
+    return f"UTC{sign}{minutes // 60:02d}:{minutes % 60:02d}"
+
+
+def _span(start: datetime, end: datetime) -> str:
+    """Format a clock-time range with its zone, naming both zones when they differ.
+
+    Args:
+        start: First capture time.
+        end: Last capture time.
+
+    Returns:
+        HTML such as "12:00&ndash;12:30 local".
+    """
+    if _zone(start) == _zone(end):
+        return f"{start:%H:%M}&ndash;{end:%H:%M} {_zone(start)}"
+    return f"{start:%H:%M} {_zone(start)}&ndash;{end:%H:%M} {_zone(end)}"
+
+
+def _clock_note(zones: set[str]) -> str:
+    """Explain which clock the timeline uses.
+
+    Args:
+        zones: Zone labels of all cluster start and end times.
+
+    Returns:
+        One sentence.
+    """
+    if zones == {"local"}:
+        return "Camera local time (EXIF DateTimeOriginal; no timezone offset recorded)."
+    if "local" not in zones:
+        if len(zones) == 1:
+            return f"Times in {next(iter(zones))} (EXIF OffsetTimeOriginal)."
+        return "Times are shown in each photo's recorded UTC offset (EXIF OffsetTimeOriginal)."
+    return (
+        "Times marked local are camera local time (EXIF DateTimeOriginal; no timezone offset recorded); "
+        "the others show their recorded UTC offset. Ordering compares local times as written."
+    )
 
 
 def _thumbnail(path: Path, side: int = 160) -> str | None:
@@ -257,11 +322,151 @@ def _separate(
             break
 
 
+class Reconstruction(NamedTuple):
+    """A 3D export from scripts/export_cluster_3d.py attached to one cluster card."""
+
+    cluster_id: int
+    src: str
+    data: dict[str, Any]
+    inline: bool
+
+
+def _reconstruction_arg(value: str) -> tuple[int, Path]:
+    """Parse a CLUSTER_ID=PATH command-line value.
+
+    Args:
+        value: Text such as "13=out/cluster13_3d.json".
+
+    Returns:
+        Cluster number and JSON path.
+    """
+    cluster_id, sep, path = value.partition("=")
+    if not sep or not path or not cluster_id.strip().isdecimal():
+        raise argparse.ArgumentTypeError(f"expected CLUSTER_ID=PATH, got {value!r}")
+    return int(cluster_id), Path(path)
+
+
+def load_reconstruction(cluster_id: int, path: Path, output_dir: Path) -> Reconstruction:
+    """Read a 3D export and decide whether the page embeds it or fetches it.
+
+    Args:
+        cluster_id: Cluster whose card shows the viewer.
+        path: JSON written by scripts/export_cluster_3d.py.
+        output_dir: Directory of clusters.html, for the relative fetch URL.
+
+    Returns:
+        The reconstruction.
+    """
+    text = path.read_text(encoding="utf-8")
+    data = json.loads(text)
+    if not (
+        isinstance(data, dict)
+        and isinstance(data.get("points"), list)
+        and isinstance(data.get("cameras"), list)
+        and isinstance(data.get("stats"), dict)
+    ):
+        raise ValueError(f"{path} is not a 3D export with stats, points and cameras")
+    if data.get("cluster_id") not in (None, cluster_id):
+        logging.warning(
+            "%s was exported for cluster %s but is shown on cluster %d", path, data["cluster_id"], cluster_id
+        )
+    src = Path(os.path.relpath(path.resolve(), output_dir.resolve())).as_posix()
+    return Reconstruction(cluster_id, quote(src), data, len(text.encode("utf-8")) <= INLINE_MAX_BYTES)
+
+
+def _stats(stats: dict[str, Any]) -> str:
+    """Render reconstruction statistics as a definition list.
+
+    Args:
+        stats: The "stats" object of a 3D export.
+
+    Returns:
+        HTML.
+    """
+    registered = stats.get("registered_cameras")
+    inputs = stats.get("input_images")
+    total = stats.get("num_points3d")
+    shown = stats.get("displayed_points3d")
+    error = stats.get("mean_reproj_error_px")
+    runtime = stats.get("runtime_seconds")
+    items = [
+        ("Registered cameras", f"{registered} / {inputs}" if inputs is not None else f"{registered}"),
+        ("3D points", f"{total:,}" + (f" ({shown:,} shown)" if isinstance(shown, int) and shown < total else "")),
+        ("Mean reprojection error", "n/a" if error is None else f"{error:.2f} px"),
+        ("Runtime", "n/a" if runtime is None else _duration(runtime)),
+        ("Config", stats.get("config") or "n/a"),
+        ("Hardware", stats.get("hardware") or "n/a"),
+    ]
+    return '<dl class="r3d-stats">' + "".join(f"<div><dt>{k}</dt><dd>{_esc(v)}</dd></div>" for k, v in items) + "</dl>"
+
+
+def _viewer(rec: Reconstruction) -> str:
+    """Render the 3D viewer block for a cluster card.
+
+    Args:
+        rec: Reconstruction to show.
+
+    Returns:
+        HTML; the controls stay hidden until the viewer script starts.
+    """
+    payload = ""
+    if rec.inline:
+        text = json.dumps(rec.data, separators=(",", ":"))
+        # Escaping <, > and & keeps the JSON valid and the enclosing script element intact.
+        text = text.replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026")
+        payload = f'<script type="application/json">{text}</script>'
+    title = rec.data.get("title") or f"Cluster {rec.cluster_id}"
+    return (
+        f'<div class="r3d" id="c{rec.cluster_id}-3d" data-src="{_esc(rec.src)}">'
+        f"<h4>3D reconstruction &middot; {_esc(title)}</h4>"
+        '<div class="r3d-stage"><canvas role="img"'
+        f' aria-label="Interactive 3D point cloud of cluster {rec.cluster_id}">'
+        '</canvas><p class="r3d-msg">The 3D view needs JavaScript.</p></div>'
+        '<div class="r3d-controls">'
+        '<button type="button" data-act="reset" hidden>Reset view</button>'
+        '<button type="button" data-act="cameras" aria-pressed="true" hidden>Cameras</button>'
+        '<button type="button" data-act="smaller" aria-label="Smaller points" hidden>Points &minus;</button>'
+        '<button type="button" data-act="bigger" aria-label="Larger points" hidden>Points +</button>'
+        '<button type="button" data-act="spin" aria-pressed="false" hidden>Auto-rotate</button></div>'
+        '<p class="muted">Drag to orbit, pinch to zoom, drag with two fingers to pan. With a mouse, scroll to zoom'
+        " and right-drag or shift-drag to pan. Orange frames are the cameras.</p>"
+        + _stats(rec.data["stats"])
+        + payload
+        + "</div>"
+    )
+
+
+VIEWER_STYLE = """<style>
+.callout {display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:48px;margin:12px 0;
+  padding:10px 16px;border-radius:12px;background:#173645;color:white;text-decoration:none;font-weight:600}
+.r3d {margin-top:12px;scroll-margin-top:12px}
+.r3d h4 {margin:0 0 8px;font-size:16px}
+.r3d-stage {position:relative;width:100%;aspect-ratio:4/3;min-height:320px;max-height:75vh;background:#0f2530;
+  border-radius:12px;overflow:hidden}
+.r3d-stage canvas {position:absolute;top:0;left:0;width:100%;height:100%;display:block;touch-action:none;
+  cursor:grab;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
+  -webkit-tap-highlight-color:transparent}
+.r3d-msg {position:absolute;left:12px;right:12px;bottom:10px;margin:0;color:#d5e2e4;font-size:13px;pointer-events:none}
+.r3d-controls {display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.r3d-controls button {min-height:44px;min-width:44px;padding:0 14px;border-radius:22px;border:1.5px solid #b9ced1;
+  background:white;color:#173645;font:600 15px -apple-system,system-ui,sans-serif;touch-action:manipulation;
+  cursor:pointer}
+.r3d-controls button[aria-pressed="true"] {background:#007a78;border-color:#007a78;color:white}
+.r3d-controls button:disabled {opacity:.45;cursor:default}
+.r3d-controls button[hidden] {display:none}
+.r3d-stats {display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:6px;margin:10px 0 0}
+.r3d-stats div {background:#eef5f6;border-radius:10px;padding:8px 10px}
+.r3d-stats dt {font-size:12px;color:#4f6b75}
+.r3d-stats dd {margin:0;font-weight:700;font-size:15px;word-break:break-word}
+</style>"""
+
+
 def _html(
     report: dict[str, Any],
     folder: Path | None = None,
     thumbnails: int = 4,
     credit: str = "",
+    reconstructions: dict[int, Reconstruction] | None = None,
 ) -> str:
     """Render clusters as a phone-friendly page with a timeline, a map and thumbnail cards.
 
@@ -270,10 +475,12 @@ def _html(
         folder: Photo folder, used to embed thumbnails. None skips thumbnails.
         thumbnails: Maximum thumbnails per cluster.
         credit: Optional photo credit shown in the footer.
+        reconstructions: 3D exports keyed by cluster id. Without them the page has no scripts.
 
     Returns:
         A standalone HTML document with no external resources.
     """
+    reconstructions = reconstructions or {}
     totals = report["totals"]
     params = report["params"]
     reasons = Counter(item["reason"] for item in report["unplaced"])
@@ -336,7 +543,7 @@ footer {margin-top:28px;font-size:13px;color:#4f6b75}
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Photo clusters</title>
-{style}</head><body>
+{style}{VIEWER_STYLE if reconstructions else ""}</head><body>
 <h1>Photo clusters</h1>
 <p class="muted">Photos grouped by capture time and GPS location. Tap a cluster in the timeline, the map or the
 list to jump to its card.</p>
@@ -349,33 +556,43 @@ list to jump to its card.</p>
 <p class="muted">Settings: gap up to {_esc(_duration(params['max_time_gap_seconds']))} between consecutive photos,
 within {params['gps_radius_meters']:g} m of the cluster center, at least {params['min_count']} photos
 per cluster.</p>"""
-    footer = "<footer>" + (f"{_esc(credit)}<br>" if credit else "") + "</footer></body></html>"
+    script = f"<script>{VIEWER_JS.read_text(encoding='utf-8')}</script>" if reconstructions else ""
+    footer = "<footer>" + (f"{_esc(credit)}<br>" if credit else "") + f"</footer>{script}</body></html>"
     if reasons:
         head += f'<p class="muted">Unplaced: {_esc(reason_text)}.</p>'
+    for cluster_id in sorted(reconstructions):
+        head += (
+            f'<a class="callout" href="#c{cluster_id}-3d"><span>Jump to 3D reconstruction'
+            f" &middot; cluster {cluster_id}</span><span>&darr;</span></a>"
+        )
     if not clusters:
         return head + "<p>No clusters met the criteria.</p>" + footer
 
-    first = min(datetime.fromisoformat(c["start"]) for c in clusters)
-    last = max(datetime.fromisoformat(c["end"]) for c in clusters)
+    # Times keep their recorded offset, or stay naive camera local time; instant() orders both kinds.
+    starts = {c["id"]: datetime.fromisoformat(c["start"]) for c in clusters}
+    ends = {c["id"]: datetime.fromisoformat(c["end"]) for c in clusters}
+    first = min(starts.values(), key=instant)
+    last = max(ends.values(), key=instant)
+    zones = {_zone(t) for t in [*starts.values(), *ends.values()]}
 
-    # Timeline: one row per cluster, grouped under its UTC day, bars scaled to that day's clusters.
+    # Timeline: one row per cluster, grouped under the day shown on its start time, bars scaled to that day.
     rows = []
     by_day: dict[Any, list[dict[str, Any]]] = {}
     for c in clusters:
-        by_day.setdefault(datetime.fromisoformat(c["start"]).date(), []).append(c)
+        by_day.setdefault(starts[c["id"]].date(), []).append(c)
     for day, members in by_day.items():
-        day_start = min(datetime.fromisoformat(c["start"]) for c in members)
-        day_end = max(datetime.fromisoformat(c["end"]) for c in members)
-        day_span = (day_end - day_start).total_seconds()
+        day_start = min((starts[c["id"]] for c in members), key=instant)
+        day_end = max((ends[c["id"]] for c in members), key=instant)
+        day_span = (instant(day_end) - instant(day_start)).total_seconds()
         rows.append(
             f'<div class="tl-day">{day:%a}, {day:%b} {day.day} {day.year}'
-            f'<span class="tl-range">{day_start:%H:%M}&ndash;{day_end:%H:%M} UTC</span></div>'
+            f'<span class="tl-range">{_span(day_start, day_end)}</span></div>'
         )
         for c in members:
-            start_dt = datetime.fromisoformat(c["start"])
-            end_dt = datetime.fromisoformat(c["end"])
-            left = 100 * (start_dt - day_start).total_seconds() / day_span if day_span else 0.0
-            width = 100 * (end_dt - start_dt).total_seconds() / day_span if day_span else 100.0
+            start_dt = starts[c["id"]]
+            end_dt = ends[c["id"]]
+            left = 100 * (instant(start_dt) - instant(day_start)).total_seconds() / day_span if day_span else 0.0
+            width = 100 * (instant(end_dt) - instant(start_dt)).total_seconds() / day_span if day_span else 100.0
             width = max(width, 3.0)
             left = min(left, 100 - width)
             color = PALETTE[(c["id"] - 1) % len(PALETTE)]
@@ -481,8 +698,8 @@ per cluster.</p>"""
     cards = []
     for c in clusters:
         color = PALETTE[(c["id"] - 1) % len(PALETTE)]
-        start_dt = datetime.fromisoformat(c["start"])
-        end_dt = datetime.fromisoformat(c["end"])
+        start_dt = starts[c["id"]]
+        end_dt = ends[c["id"]]
         thumbs = []
         if folder is not None and thumbnails > 0:
             for name in _spread(c["images"], thumbnails):
@@ -496,17 +713,18 @@ per cluster.</p>"""
             f'<section class="card" id="c{c["id"]}"><h3><i class="dot" style="background:{color}"></i>Cluster {c["id"]}'
             f'<span class="muted">&middot; {c["count"]} photos</span></h3>'
             f'<div class="meta">{start_dt:%a}, {start_dt:%b} {start_dt.day} {start_dt.year} &middot; '
-            f"{start_dt:%H:%M}&ndash;{end_dt:%H:%M} UTC &middot; {_duration(c['duration_seconds'])}</div>"
+            f"{_span(start_dt, end_dt)} &middot; {_duration(c['duration_seconds'])}</div>"
             f'<div class="meta">{c["centroid"]["lat"]:.5f}, {c["centroid"]["lon"]:.5f}</div>'
             + (f'<div class="thumbs">{"".join(thumbs)}</div>{more}' if thumbs else "")
+            + (_viewer(reconstructions[c["id"]]) if c["id"] in reconstructions else "")
             + f"<details><summary>Show file names</summary><ol>{names}</ol></details></section>"
         )
 
     return (
         head
         + f'<div class="chips">{chips}</div>'
-        + f'<h2>Timeline</h2><p class="muted">{first:%b} {first.day}, {first.year} to {last:%b} {last.day}, {last.year}'
-        " (UTC). Bars are scaled within each day.</p>"
+        + f'<h2>Timeline</h2><p class="muted">{first:%b} {first.day}, {first.year} to'
+        f" {last:%b} {last.day}, {last.year}. {_clock_note(zones)} Bars are scaled within each day.</p>"
         + timeline
         + '<h2>Map</h2><p class="muted">Places are groups of clusters within about 50 km. North is up.</p>'
         '<div class="panel">' + map_svg + "<h2>Clusters</h2>" + "".join(cards) + footer
@@ -556,6 +774,14 @@ def main() -> None:
         "--thumbnails", type=int, default=4, help="Maximum embedded thumbnails per cluster, 0 to disable"
     )
     parser.add_argument("--credit", default="", help="Photo credit line shown at the bottom of clusters.html")
+    parser.add_argument(
+        "--reconstruction",
+        type=_reconstruction_arg,
+        action="append",
+        default=[],
+        metavar="CLUSTER_ID=PATH",
+        help="Show the 3D export from scripts/export_cluster_3d.py in that cluster's card; repeatable",
+    )
     args = parser.parse_args()
     try:
         report = cluster_photos(args.folder, args.max_time_gap, args.gps_radius, args.min_count)
@@ -563,7 +789,13 @@ def main() -> None:
         (args.output_dir / "clusters.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
         if args.thumbnails < 0:
             raise ValueError("--thumbnails must be nonnegative")
-        page = _html(report, args.folder, args.thumbnails, args.credit)
+        ids = {c["id"] for c in report["clusters"]}
+        reconstructions = {}
+        for cluster_id, path in args.reconstruction:
+            if cluster_id not in ids:
+                raise ValueError(f"--reconstruction {cluster_id}: no cluster {cluster_id} in this report")
+            reconstructions[cluster_id] = load_reconstruction(cluster_id, path, args.output_dir)
+        page = _html(report, args.folder, args.thumbnails, args.credit, reconstructions)
         (args.output_dir / "clusters.html").write_text(page, encoding="utf-8")
         print(_summary(report, args.folder))
         print(f"Wrote {args.output_dir / 'clusters.json'} and {args.output_dir / 'clusters.html'}")

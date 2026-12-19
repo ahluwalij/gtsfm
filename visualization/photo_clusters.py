@@ -1,10 +1,12 @@
 """Find time-ordered collections of geotagged photos without opening a Studio workspace.
 
-Sort usable photos by UTC capture time (assume UTC for absent offsets), then relative
-path. Extend the current run if the gap from its last photo and the haversine
-distance to its spherical centroid are both within the inclusive limits. Otherwise
-start a new run. Never revisit closed runs. Report short runs as unplaced alongside
-unreadable photos and those without usable capture times or GPS coordinates.
+Sort usable photos by capture time, then relative path. A time with an EXIF offset keeps
+that offset and is compared as its UTC instant. A time without one is the camera's local
+clock, stays naive and is compared as written; it is never relabeled as UTC. Extend the
+current run if the gap from its last photo and the haversine distance to its spherical
+centroid are both within the inclusive limits. Otherwise start a new run. Never revisit
+closed runs. Report short runs as unplaced alongside unreadable photos and those without
+usable capture times or GPS coordinates.
 """
 
 from __future__ import annotations
@@ -30,7 +32,10 @@ IMAGE_SUFFIXES = {".jpg", ".jpeg", ".png", ".heic", ".heif"}
 
 
 class Photo(NamedTuple):
-    """A relative image path, UTC instant and position in decimal degrees."""
+    """A relative image path, capture time and position in decimal degrees.
+
+    The time is aware when EXIF records an offset and naive (camera local clock) otherwise.
+    """
 
     path: str
     time: datetime
@@ -39,20 +44,41 @@ class Photo(NamedTuple):
 
 
 def _timestamp(tags: dict) -> datetime:
-    """Parse the original capture instant to microsecond precision.
+    """Parse the original capture time to microsecond precision.
 
     Args:
         tags: EXIF fields keyed by numeric tag.
 
     Returns:
-        An aware UTC timestamp.
+        An aware timestamp in the recorded offset when OffsetTimeOriginal is present, otherwise
+        a naive timestamp holding the camera's local clock time.
     """
     date = tags[Base.DateTimeOriginal].strip()
     fraction = tags.get(Base.SubsecTimeOriginal, "").strip() or "0"
-    offset = tags.get(Base.OffsetTimeOriginal, "").strip() or "+00:00"
+    # EXIF fills unknown values with spaces and colons, so "   :  " also means no offset.
+    offset = tags.get(Base.OffsetTimeOriginal, "").strip()
     if not fraction.isdecimal():
         raise ValueError("Invalid fractional seconds")
-    return datetime.strptime(f"{date}.{fraction[:6]}{offset}", "%Y:%m:%d %H:%M:%S.%f%z").astimezone(timezone.utc)
+    if not offset.strip(" :"):
+        return datetime.strptime(f"{date}.{fraction[:6]}", "%Y:%m:%d %H:%M:%S.%f")
+    return datetime.strptime(f"{date}.{fraction[:6]}{offset}", "%Y:%m:%d %H:%M:%S.%f%z")
+
+
+def instant(time: datetime) -> datetime:
+    """Map a capture time to a naive value that can be sorted and subtracted.
+
+    Aware times become their UTC instant; naive camera clock times are used as written.
+    This lets a folder mix both kinds without comparing aware and naive datetimes.
+
+    Args:
+        time: Aware or naive capture time.
+
+    Returns:
+        A naive datetime.
+    """
+    if time.tzinfo is None:
+        return time
+    return time.astimezone(timezone.utc).replace(tzinfo=None)
 
 
 def _degrees(dms: tuple, ref: str, directions: str) -> float:
@@ -180,15 +206,16 @@ def cluster_photos(
                 "images": [p.path for p in run],
                 "start": start.isoformat(),
                 "end": end.isoformat(),
-                "duration_seconds": (end - start).total_seconds(),
+                "duration_seconds": (instant(end) - instant(start)).total_seconds(),
                 "centroid": {"lat": lat, "lon": lon},
                 "count": len(run),
             }
         )
 
-    for photo in sorted(photos, key=lambda p: (p.time, p.path)):
+    for photo in sorted(photos, key=lambda p: (instant(p.time), p.path)):
         if run and (
-            (photo.time - run[-1].time).total_seconds() > max_time_gap or _distance(lat, lon, photo) > gps_radius
+            (instant(photo.time) - instant(run[-1].time)).total_seconds() > max_time_gap
+            or _distance(lat, lon, photo) > gps_radius
         ):
             finish()
             run.clear()
